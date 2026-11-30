@@ -194,8 +194,48 @@ export const companyConfig: {
   // Excluded from results. Add Arca employees' GitHub URLs here.
   teamMembers: [],
 
-  // Graph-crawl seeds. For Arca the candidate pool comes from src/discovery/discover.ts instead.
-  seedProfiles: [],
+  // Graph-crawl seeds: engineers at hot startups (Listen Labs, Decagon, Cognition, Modal, Ramp, Rogo, Hebbia,
+  // Clay, Sierra, Benchling, Abridge, Lila, Tempus, Vercel...) from ~/Desktop/arca-seed-engineers.csv, validated by
+  // src/discovery/check-seeds.ts (high-confidence rows + medium rows whose LinkedIn/company agree).
+  // Seeds are not candidates: they are not scored, only their following edges are crawled.
+  seedProfiles: [
+    'https://github.com/schrockn',
+    'https://github.com/thomasjpfan',
+    'https://github.com/luiscape',
+    'https://github.com/hamzaerbay',
+    'https://github.com/danerwilliams',
+    'https://github.com/vingkan',
+    'https://github.com/roywei',
+    'https://github.com/lukejagg',
+    'https://github.com/eltonpan',
+    'https://github.com/aiell0',
+    'https://github.com/ianrtracey',
+    'https://github.com/gevou',
+    'https://github.com/dtfiedler',
+    'https://github.com/priyamshah112',
+    'https://github.com/fekstr',
+    'https://github.com/ruizehung',
+    'https://github.com/salieri',
+    'https://github.com/karanhiremath',
+    'https://github.com/maximosnolan',
+    'https://github.com/devangsharma14',
+    'https://github.com/nsakapeter',
+    'https://github.com/PatrickVuscan',
+    'https://github.com/katie-cheng',
+    'https://github.com/lukasschmit',
+    'https://github.com/ptempelman',
+    'https://github.com/gmichopoulos',
+    'https://github.com/charliemarlow',
+    'https://github.com/cheffley6',
+    'https://github.com/kabir-jolly',
+    'https://github.com/berkowitzi',
+    'https://github.com/amahindrakar',
+    'https://github.com/geraslan-lila',
+    'https://github.com/chinmay-vinchurkar',
+    'https://github.com/smitesh-color',
+    'https://github.com/VedantB28',
+    'https://github.com/KashRama',
+  ],
 
   // {ARCHETYPES} and {CRITERIA} are replaced at runtime.
   ratingPrompt: `Hiring a Founding Member of Technical Staff for Arca (arca.inc), a New York life-sciences AI startup building AI agents for regulatory affairs, quality and CMC. The role is a founding full-stack product engineer, in person in NYC: ships agents, infra and UI zero to one with real unsupervised agency, and could hire and teach the next engineers. We want a "killer IC who attracts talent": young, scrappy, a future founder, plugged into tech circles.

@@ -12,6 +12,7 @@ import { isLinkedInDomain } from "../../../utils/prime-scraper-api-utils.js";
 import { DbGraphUser, GraphUser } from "../../types.js";
 import openai from "../openai.js";
 import { createLimiter, fetchWithRetry } from "../../../utils/limiter.js";
+import { recordRapid, recordSerper } from "../../../utils/usage.js";
 
 // If you are in an environment where fetch is not globally available (e.g., older Node.js versions),
 // you might need to import it:
@@ -74,7 +75,11 @@ export class RapidAPICreditsExhaustedError extends Error {
   }
 }
 
-export async function fetchLinkedInData(user: GraphUser, usersCol?: Collection<DbGraphUser>) {
+export async function fetchLinkedInData(
+  user: GraphUser,
+  usersCol?: Collection<DbGraphUser>,
+  options: { skipCompanyInsights?: boolean } = {}
+) {
   console.log(`[${user.login}] Attempting to find LinkedIn URL...`);
 
   // First try to find LinkedIn URL in profile data
@@ -138,8 +143,8 @@ export async function fetchLinkedInData(user: GraphUser, usersCol?: Collection<D
     user.linkedinExperienceSummary = linkedinExperienceSummary;
   }
 
-  // Fetch company insights for founders/CEOs
-  if (user.linkedinExperience && !user.currentCompanyInsights) {
+  // Company insights cost 2 RapidAPI credits: callers fetch them only after the hard filters pass
+  if (!options.skipCompanyInsights && user.linkedinExperience && !user.currentCompanyInsights) {
     const companyInsights = await fetchCurrentEmployerInsights(user, usersCol);
     user.currentCompanyInsights = companyInsights;
   }
@@ -169,6 +174,7 @@ async function rapidGet(pathAndQuery: string): Promise<any | null> {
         await sleep(5000);
         continue;
       }
+      recordRapid(response.headers);
       if (response.ok) return response.json();
       const body = await response.text();
       if (response.status === 429) {
@@ -366,6 +372,7 @@ export async function fetchLinkedInProfileUsingSearch(
     try {
       let urls: string[] = [];
       if (process.env.SERPER_API_KEY) {
+        recordSerper();
         const res = await fetchWithRetry("https://google.serper.dev/search", {
           method: "POST",
           headers: { "X-API-KEY": process.env.SERPER_API_KEY, "Content-Type": "application/json" },

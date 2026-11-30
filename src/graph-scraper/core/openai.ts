@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import OpenAI from "openai";
+import { recordLlm, recordWebSearchTool } from "../../utils/usage.js";
 
 dotenv.config();
 
@@ -16,5 +17,20 @@ if (!process.env.OPENAI_API_KEY) {
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY, // This will be undefined if not set, OpenAI constructor handles it
 });
+
+// Record token usage of every call for cost reporting.
+const track = (obj: any, method: string, webSearch = false) => {
+  const orig = obj[method].bind(obj);
+  obj[method] = async (...args: any[]) => {
+    const res = await orig(...args);
+    const u = res?.usage;
+    recordLlm(res?.model ?? args[0]?.model ?? "gpt-4o", u?.prompt_tokens ?? u?.input_tokens ?? 0, u?.completion_tokens ?? u?.output_tokens ?? 0);
+    if (webSearch) recordWebSearchTool();
+    return res;
+  };
+};
+track(openai.chat.completions, "create");
+track(openai.beta.chat.completions, "parse");
+track(openai.responses, "create", true);
 
 export default openai;

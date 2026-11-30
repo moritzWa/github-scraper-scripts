@@ -35,6 +35,7 @@ async function main() {
   for (const u of all) {
     if (u.status === "ignored") {
       if (u.ignoredReason === "ARCA_FILTER") for (const r of u.arcaFilter?.skipReasons ?? ["arca filter"]) skip(r.replace(/\(.*\)/, "").trim());
+      else if (u.ignoredReason === "PRESCREEN") skip("prescreen: " + u.prescreenReason);
       else skip("github prefilter: " + u.ignoredReason);
       continue;
     }

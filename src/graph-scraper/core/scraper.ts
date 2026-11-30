@@ -2,6 +2,7 @@ import { Octokit } from "@octokit/core";
 import dotenv from "dotenv";
 import { Collection, MongoClient } from "mongodb";
 import { DbGraphUser } from "../types.js";
+import { saveUsage, usageSummary } from "../../utils/usage.js";
 import { topProfiles } from "./profils.js";
 import { RapidAPICreditsExhaustedError } from "./scraper-helpers/linkedin-research.js";
 import {
@@ -23,6 +24,7 @@ const MIN_PRIORITY = 0; // effectively no floor - queue is gated by MIN_BEST_PAR
 const MIN_BEST_PARENT_RATING = 50; // require at least one parent scored >= 50
 const STATS_INTERVAL = 10;
 const SEED_PRIORITY = 100;
+const SEED_RATING = 60;
 
 // Queue selection: prioritize users whose BEST parent is high-rated
 const MAX_PARENT_WEIGHT = 1; // weight of max parent rating in effective priority
@@ -110,6 +112,9 @@ async function initializeDatabase(usersCol: Collection<DbGraphUser>) {
           status: "pending" as const,
           depth: 0,
           priority: SEED_PRIORITY,
+          // Seeds are never scored (saves LinkedIn credits + LLM); this rating only feeds child priority.
+          rating: SEED_RATING,
+          ratingReasoning: "seed (not scored)",
           parentRatings: [],
           scrapedConnections: { followers: false, following: false },
         },

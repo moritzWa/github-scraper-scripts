@@ -12,6 +12,7 @@ import {
 } from "./fetch-user-data.js";
 import { checkUserFilters } from "./filters.js";
 import {
+  fetchCurrentEmployerInsights,
   fetchLinkedInData,
   RapidAPICreditsExhaustedError,
 } from "./linkedin-research.js";
@@ -171,7 +172,7 @@ export async function scrapeUser(
       }
 
       // Fetch LinkedIn data
-      await fetchLinkedInData(user, usersCol);
+      await fetchLinkedInData(user, usersCol, { skipCompanyInsights: true });
 
       // Hard filters (school, location, YOE, tenure, role) run before any LLM spend
       const hard = evaluateHardFilters(user.linkedinExperience);
@@ -179,6 +180,9 @@ export async function scrapeUser(
       if (hard.skipReasons.length > 0 && !bypassFilters) {
         console.log(`[${username}] Arca hard filter: ${hard.skipReasons.join("; ")}`);
         return { user: { ...user, status: "ignored", ignoredReason: IgnoredReason.ARCA_FILTER } };
+      }
+      if (user.linkedinExperience && !user.currentCompanyInsights) {
+        user.currentCompanyInsights = await fetchCurrentEmployerInsights(user, usersCol);
       }
 
       // Get web research info

@@ -8,10 +8,12 @@
 import fs from "fs";
 import { MongoClient } from "mongodb";
 import dotenv from "dotenv";
-import { fetchProfilesBatch, rest, ProfileLite } from "./github.js";
+import { rest, ProfileLite } from "./github.js";
+import { cachedProfiles, cacheSize } from "./profile-cache.js";
 import { chQuery, contributorsOfRepos, stargazersOfRepos } from "./clickhouse.js";
 import { findTopicRepos, RepoRef } from "./topics.js";
-import { regionOf, Region } from "./geo.js";
+import { Region } from "./geo.js";
+import { prefilter } from "./prefilter.js";
 import { loadDedupe } from "./dedupe.js";
 
 dotenv.config();
@@ -23,34 +25,11 @@ const flag = (n: string, d?: string) => {
 };
 const LIMIT = Number(flag("limit", "150"));
 const SEED = args.includes("--seed");
+// --seeds <json file of GitHub handles>: peer-engineer mode. Repos are the ones the seed engineers
+// opened PRs in (their startup repos), instead of life-science topic repos.
+const SEEDS_FILE = flag("seeds");
 const OUT = "output";
 fs.mkdirSync(OUT, { recursive: true });
-
-const cachePath = `${OUT}/profile-cache.json`;
-const profileCache: Record<string, ProfileLite | null> = fs.existsSync(cachePath)
-  ? JSON.parse(fs.readFileSync(cachePath, "utf8"))
-  : {};
-
-async function cachedProfiles(logins: string[]): Promise<Map<string, ProfileLite>> {
-  const need = logins.filter((l) => !(l.toLowerCase() in profileCache));
-  let done = 0;
-  const fetched = await fetchProfilesBatch(need, (found) => {
-    for (const [k, v] of found) profileCache[k] = v;
-    if (++done % 50 === 0) {
-      console.log(`  fetched ${done * 40}/${need.length}`);
-      fs.writeFileSync(cachePath, JSON.stringify(profileCache));
-    }
-  });
-  // anything not returned is a deleted/renamed account
-  for (const l of need) if (!(l.toLowerCase() in profileCache)) profileCache[l.toLowerCase()] = fetched.get(l.toLowerCase()) ?? null;
-  fs.writeFileSync(cachePath, JSON.stringify(profileCache));
-  const out = new Map<string, ProfileLite>();
-  for (const l of logins) {
-    const p = profileCache[l.toLowerCase()];
-    if (p) out.set(l.toLowerCase(), p);
-  }
-  return out;
-}
 
 interface Cand {
   login: string;
@@ -94,12 +73,24 @@ const SEARCH_KEYWORDS = [
   "bioinformatics", "biotech", "healthcare", "genomics", "clinical", "health", "medical", "pharma", "biology", "life sciences",
   "healthtech", "digital health", "fhir", "founding engineer health", "ai agents healthcare", "medtech", "drug discovery startup", "founder biotech",
 ];
+const STARTUP_KEYWORDS = ["founding engineer", "startup engineer", "ai engineer", "full stack engineer", "cto", "ai agents", "typescript engineer", "member of technical staff"];
 const SEARCH_LOCS = ["New York", "Brooklyn", "San Francisco"];
+
+async function seedRepos(seeds: string[]): Promise<string[]> {
+  const list = seeds.map((s) => `'${s.replace(/'/g, "")}'`).join(",");
+  const rows = await chQuery<[string, number]>(`
+    SELECT repo_name, count() c FROM github_events
+    WHERE event_type IN ('PullRequestEvent','PushEvent') AND actor_login IN (${list})
+      AND created_at > now() - INTERVAL 2 YEAR
+    GROUP BY repo_name ORDER BY c DESC LIMIT 80`);
+  return rows.map((r) => r[0]);
+}
 
 async function searchCandidates(): Promise<string[]> {
   const logins: string[] = [];
+  const keywords = SEEDS_FILE ? STARTUP_KEYWORDS : SEARCH_KEYWORDS;
   for (const loc of SEARCH_LOCS)
-    for (const kw of SEARCH_KEYWORDS) {
+    for (const kw of keywords) {
       const data: any = await rest("GET /search/users", { q: `${kw} location:"${loc}" type:user repos:>3`, per_page: 100 });
       logins.push(...(data?.items ?? []).map((i: any) => i.login));
       await new Promise((r) => setTimeout(r, 2200)); // search API: 30 req/min
@@ -107,29 +98,11 @@ async function searchCandidates(): Promise<string[]> {
   return logins;
 }
 
-// GitHub-only proxy for "young product engineer at a startup" (the hard filters on LinkedIn data run later).
-const ENGINEER_BIO = /\b(engineer|developer|founder|co-?founder|cto|swe|software|full[- ]?stack|startup|founding|building|product)\b/i;
-const ACADEMIC_BIO = /\b(ph\.?d|professor|postdoc|post-doc|scientist|researcher|research (assistant|fellow|associate)|lecturer|faculty|lab\b|university|institute|hospital)\b/i;
-
-function profileFit(p: ProfileLite): number {
-  const text = `${p.bio ?? ""} ${p.company ?? ""}`;
-  let s = 0;
-  if (ENGINEER_BIO.test(text)) s += 4;
-  if (ACADEMIC_BIO.test(text)) s -= 8;
-  const y = new Date(p.createdAt).getFullYear();
-  if (y >= 2016) s += 2;
-  if (y < 2013) s -= 3;
-  if (p.company) s += 1;
-  return s;
-}
-
-const STUDENT = /\b(student|undergrad(uate)?|intern(ship)?|class of 20(2[5-9])|candidate for|ph\.?d\.? (student|candidate)|freshman|sophomore|junior at|senior at)\b/i;
-const ORG_LIKE = /\b(inc|labs|team|official|org|bot)\b/i;
-
 async function main() {
-  const repos = await getTopicRepos();
-  const names = repos.map((r) => r.fullName);
-  console.log(`life-science repos: ${names.length}`);
+  const names = SEEDS_FILE
+    ? await seedRepos(JSON.parse(fs.readFileSync(SEEDS_FILE, "utf8")))
+    : (await getTopicRepos()).map((r) => r.fullName);
+  console.log(`${SEEDS_FILE ? "seed-engineer" : "life-science"} repos: ${names.length}`);
 
   const cands = new Map<string, Cand>();
   const upsert = (login: string, patch: Partial<Cand>) => {
@@ -140,8 +113,8 @@ async function main() {
   };
 
   const [stars, prs] = await Promise.all([
-    stargazersOfRepos(names, { minRepos: 2, sinceYears: 3 }),
-    contributorsOfRepos(names, { minRepos: 1, sinceYears: 3 }),
+    stargazersOfRepos(names, { minRepos: 2, sinceYears: 3, limit: 15000 }),
+    contributorsOfRepos(names, { minRepos: 1, sinceYears: 3, limit: 15000 }),
   ]);
   console.log(`clickhouse: ${stars.length} starrers (>=2 repos), ${prs.length} PR/issue openers`);
   for (const s of stars) upsert(s.login, { starRepos: s.repoCount });
@@ -159,7 +132,7 @@ async function main() {
 
   // Fetch profiles for the plausible slice only: cheap GraphQL batches.
   const pool = [...cands.values()].sort((a, b) => b.interest - a.interest).slice(0, 20000);
-  console.log(`profiles to fetch: ${pool.length} (cached: ${Object.keys(profileCache).length})`);
+  console.log(`profiles to fetch: ${pool.length} (cached: ${cacheSize()})`);
   const profiles = await cachedProfiles(pool.map((c) => c.login));
 
   const dedupe = loadDedupe();
@@ -170,20 +143,9 @@ async function main() {
   for (const c of pool) {
     const p = profiles.get(c.login.toLowerCase());
     if (!p) { skip("profile not found"); continue; }
-    const region = regionOf(p.location);
-    if (region === "OTHER") { skip("location outside NYC/SF"); continue; }
-    if (region === "UNKNOWN" && c.interest < 3) { skip("no location, weak life-sci signal"); continue; }
-    if (!p.name || !p.name.trim().includes(" ")) { skip("no real name"); continue; }
-    if (ORG_LIKE.test(p.name)) { skip("org-like account"); continue; }
-    if (STUDENT.test(`${p.bio ?? ""} ${p.company ?? ""}`)) { skip("student/intern bio"); continue; }
-    if (p.publicRepos < 3) { skip("fewer than 3 public repos"); continue; }
-    if (p.followers > 5000) { skip("too famous (>5k followers)"); continue; }
-    if (/arca/i.test(p.company ?? "")) { skip("current Arca employee"); continue; }
-    const known = dedupe.isKnown({ name: p.name, linkedin: p.linkedin });
-    if (known) { skip(`already sourced (${known})`); continue; }
-    // Location dominates (Arca is NYC-first); interest is capped so heavy starrers do not drown out locals.
-    const score = Math.min(c.interest, 10) + (region === "NYC" ? 10 : region === "SF" ? 5 : -2) + (p.linkedin ? 3 : 0) + (p.twitter ? 0.5 : 0) + (p.isHireable ? 1 : 0) + profileFit(p);
-    kept.push({ ...c, p, region, score });
+    const r = prefilter(p, c.interest, dedupe);
+    if (r.skip) { skip(r.skip); continue; }
+    kept.push({ ...c, p, region: r.region, score: r.score });
   }
   kept.sort((a, b) => b.score - a.score);
   console.log("skips:", skips);
@@ -208,7 +170,7 @@ async function main() {
             _id: t.login, status: "pending", depth: 1, parentRatings: [], discoveredVia: "discovery",
             scrapedConnections: { followers: false, following: false },
           },
-          $set: { priority: t.score, discovery: { starRepos: t.starRepos, prRepos: t.prRepos, viaSearch: t.viaSearch, region: t.region } },
+          $set: { priority: t.score, discovery: { starRepos: t.starRepos, prRepos: t.prRepos, viaSearch: t.viaSearch, region: t.region, mode: SEEDS_FILE ? "seed-peers" : "life-science" } },
         },
         { upsert: true }
       );
