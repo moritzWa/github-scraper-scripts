@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignTier, evaluateHardFilters, targetSchool } from "./arca-filters.js";
+import { assignTier, evaluateHardFilters, MAX_SCHOOL_BONUS, MASTERS_ONLY_SCHOOL_BONUS, targetSchool } from "./arca-filters.js";
 import { regionOf } from "../discovery/geo.js";
 import { linkedinSlug, normalizeName, parseCsv } from "../discovery/dedupe.js";
 import { createLimiter } from "../utils/limiter.js";
@@ -27,13 +27,24 @@ describe("evaluateHardFilters", () => {
     expect(r.region).toBe("NYC");
     expect(r.monthsAtCompany).toBe(20);
   });
-  it("skips non-target school unless master's at a target school", () => {
+  it("treats school as a bonus: non-target is kept with a flag, master's-only gets a smaller bonus", () => {
     const weak = profile({ educations: [{ school: "Ohio State", degree: "BS", field_of_study: "", date_range: "", start_year: "2018", end_year: "2022" }] });
-    expect(evaluateHardFilters(weak, NOW).skipReasons).toContain("school not in target list");
+    const w = evaluateHardFilters(weak, NOW);
+    expect(w.skipReasons).toEqual([]);
+    expect(w.schoolBonus).toBe(0);
+    expect(w.flags.join()).toMatch(/School: Ohio State \(non-target\)/);
+    expect(evaluateHardFilters(profile(), NOW).schoolBonus).toBe(MAX_SCHOOL_BONUS);
     const withMs = profile({ educations: [...weak.educations, { school: "Stanford University", degree: "Master of Science", field_of_study: "", date_range: "", start_year: "2022", end_year: "2023" }] });
     const r = evaluateHardFilters(withMs, NOW);
     expect(r.skipReasons).toEqual([]);
+    expect(r.schoolBonus).toBe(MASTERS_ONLY_SCHOOL_BONUS);
     expect(r.flags.join()).toMatch(/master's at Stanford/);
+  });
+  it("keeps a profile with no school as a flag and estimates years from the first job", () => {
+    const r = evaluateHardFilters(profile({ educations: [] }), NOW);
+    expect(r.skipReasons).toEqual([]);
+    expect(r.flags.join()).toMatch(/School: none on LinkedIn/);
+    expect(r.gradYear).toBe(2025);
   });
   it("skips new grads, long tenure shortfall, other cities and interns", () => {
     expect(evaluateHardFilters(profile({ educations: [{ school: "MIT", degree: "BS", field_of_study: "", date_range: "", start_year: "2022", end_year: "2026" }] }), NOW).skipReasons).toContain("student / new grad");
@@ -60,7 +71,8 @@ describe("evaluateHardFilters", () => {
       { school: "University of Pennsylvania", degree: "", field_of_study: "Coursework", date_range: "", start_year: "2022", end_year: "2022" },
     ] });
     const r = evaluateHardFilters(p, NOW);
-    expect(r.skipReasons).toContain("school not in target list");
+    expect(r.skipReasons).toEqual([]);
+    expect(r.schoolBonus).toBe(0);
     const q = profile(); q.educations[0].end_year = ""; q.educations[0].start_year = "2019";
     const rq = evaluateHardFilters(q, NOW);
     expect(rq.gradYear).toBe(2023);

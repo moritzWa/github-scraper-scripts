@@ -2,6 +2,7 @@ import { Octokit } from "@octokit/core";
 import { Collection } from "mongodb";
 import { fetchContributions } from "../../../utils/prime-scraper-api-utils.js";
 import { companyConfig } from "../../../config/company.js";
+import { snippetLocationMismatch } from "./linkedin-snippet.js";
 import { evaluateHardFilters } from "../../../config/arca-filters.js";
 import { fetchUserEmailFromEvents } from "../../../utils/profile-data-fetchers.js";
 import { ContributionData, DbGraphUser, GraphUser, IgnoredReason } from "../../types.js";
@@ -185,6 +186,12 @@ export async function scrapeUser(
 
       // Fetch LinkedIn data
       await fetchLinkedInData(user, usersCol, { skipCompanyInsights: true });
+
+      if (!user.linkedinExperience && snippetLocationMismatch(user.linkedinSnippet?.location)) {
+        const reason = `location outside NYC/SF (LinkedIn search snippet: ${user.linkedinSnippet?.location})`;
+        user.arcaFilter = { ...evaluateHardFilters(null), skipReasons: [reason] };
+        return { user: { ...user, status: "ignored", ignoredReason: IgnoredReason.ARCA_FILTER } };
+      }
 
       // Hard filters (school, location, YOE, tenure, role) run before any LLM spend
       const hard = evaluateHardFilters(user.linkedinExperience);

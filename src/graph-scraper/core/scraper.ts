@@ -2,7 +2,7 @@ import { Octokit } from "@octokit/core";
 import dotenv from "dotenv";
 import { Collection, MongoClient } from "mongodb";
 import { DbGraphUser } from "../types.js";
-import { saveUsage, usageSummary } from "../../utils/usage.js";
+import { creditsUsed, saveUsage, usageSummary } from "../../utils/usage.js";
 import { topProfiles } from "./profils.js";
 import { RapidAPICreditsExhaustedError } from "./scraper-helpers/linkedin-research.js";
 import {
@@ -19,6 +19,7 @@ const dbName = process.env.MONGODB_DB;
 // --- Configuration ---
 const CONCURRENCY = Number(process.env.CONCURRENCY ?? 6);
 const MAX_USERS = Number(process.env.MAX_USERS ?? Infinity); // pilot runs: stop after N users
+const MAX_CREDITS = Number(process.env.MAX_CREDITS ?? Infinity); // stop the run after this many RapidAPI credits
 const MAX_DEPTH = Number(process.env.MAX_DEPTH ?? 20);
 const MIN_PRIORITY = 0; // effectively no floor - queue is gated by MIN_BEST_PARENT_RATING instead
 const MIN_BEST_PARENT_RATING = 50; // require at least one parent scored >= 50
@@ -217,6 +218,11 @@ async function main() {
   const claimNext = (): Promise<DbGraphUser | null> => {
     const run = claimLock.then(async () => {
       if (stop || claimed >= MAX_USERS) return null;
+      if (creditsUsed() >= MAX_CREDITS) {
+        if (!stop) console.log(`Credit budget reached (${creditsUsed()} >= ${MAX_CREDITS}). Stopping.`);
+        stop = true;
+        return null;
+      }
       const [next] = await usersCol.aggregate(nextUserPipeline()).toArray();
       if (!next) return null;
       const res = await usersCol.updateOne({ _id: next._id, status: "pending" } as any, { $set: { status: "processing" } });
@@ -237,7 +243,7 @@ async function main() {
         await processUserFromBatch(userDoc, octokit, usersCol, edgesCol, SCRAPER_CONFIG);
       } catch (err) {
         if (err instanceof RapidAPICreditsExhaustedError) {
-          console.error("\nRapidAPI credits exhausted! Stopping gracefully...");
+          console.error("\nRAPIDAPI QUOTA/BILLING ERROR - stopping the run: " + (err as Error).message.slice(0, 400));
           stop = true;
           await usersCol.updateOne({ _id: userDoc._id } as any, { $set: { status: "pending" } });
           return;

@@ -32,11 +32,16 @@ const SOFTWARE_TITLE = /\b(software|full[- ]?stack|front[- ]?end|back[- ]?end|sw
 const FOUNDER_TITLE = /\b(founder|co-?founder|cto|ceo|chief)\b/i;
 const STUDENT_HEADLINE = /\b(student|undergrad|candidate|intern)\b/i;
 
+// School is a bonus, not a filter: stellar engineers without a famous logo are still great.
+export const MAX_SCHOOL_BONUS = 9;
+export const MASTERS_ONLY_SCHOOL_BONUS = 4;
+
 export interface HardFilterResult {
   skipReasons: string[]; // non-empty: drop the profile
   flags: string[]; // keep, but show to the reviewer
   school: string | null; // undergrad school (as on LinkedIn)
   schoolLabel: string | null;
+  schoolBonus: number; // MAX_SCHOOL_BONUS for a target undergrad, MASTERS_ONLY_SCHOOL_BONUS for a master's only, else 0
   gradYear: number | null;
   yoe: number | null;
   region: Region;
@@ -52,7 +57,7 @@ export function evaluateHardFilters(
   now: Date = new Date()
 ): HardFilterResult {
   const res: HardFilterResult = {
-    skipReasons: [], flags: [], school: null, schoolLabel: null, gradYear: null, yoe: null,
+    skipReasons: [], flags: [], school: null, schoolLabel: null, schoolBonus: 0, gradYear: null, yoe: null,
     region: "UNKNOWN", role: null, company: null, startDate: null, monthsAtCompany: null, isFounder: false,
   };
   if (!li) { res.skipReasons.push("no LinkedIn profile found"); return res; }
@@ -60,7 +65,7 @@ export function evaluateHardFilters(
   const year = now.getFullYear();
   const edus = li.educations ?? [];
   const exps = li.experiences ?? [];
-  if (!edus.length || !exps.length) res.skipReasons.push("thin LinkedIn profile (no education or experience)");
+  if (!exps.length) res.skipReasons.push("thin LinkedIn profile (no experience listed)");
 
   // --- education
   const endYear = (e: { end_year: string }) => Number(e.end_year) || null;
@@ -85,10 +90,25 @@ export function evaluateHardFilters(
     }
     res.schoolLabel = targetSchool(undergrad.school);
   }
-  if (res.school && !res.schoolLabel) {
-    if (mastersAtTarget) res.flags.push(`undergrad ${res.school}; master's at ${targetSchool(mastersAtTarget.school)}`);
-    else res.skipReasons.push("school not in target list");
-  } else if (!res.school && exps.length) res.skipReasons.push("no school on LinkedIn");
+  if (res.schoolLabel) {
+    res.schoolBonus = MAX_SCHOOL_BONUS;
+    res.flags.push(`School: ${res.school} (target: ${res.schoolLabel})`);
+  } else if (mastersAtTarget) {
+    res.schoolBonus = MASTERS_ONLY_SCHOOL_BONUS;
+    res.flags.push(`School: undergrad ${res.school ?? "unknown"}; master's at ${mastersAtTarget.school} (target: ${targetSchool(mastersAtTarget.school)})`);
+  } else if (res.school) {
+    res.flags.push(`School: ${res.school} (non-target)`);
+  } else {
+    res.flags.push("School: none on LinkedIn");
+  }
+  if (!res.gradYear && exps.length) {
+    // No undergrad found: the first real job approximates graduation.
+    const firstJob = Math.min(...exps.filter((e) => !/intern/i.test(e.title ?? "")).map((e) => e.start_year || 9999));
+    if (firstJob < 9999) {
+      res.gradYear = firstJob;
+      res.flags.push(`grad year estimated as ${firstJob} (first job)`);
+    }
+  }
 
   // --- experience since undergrad
   if (res.gradYear) {
@@ -96,7 +116,7 @@ export function evaluateHardFilters(
     if (res.yoe <= 0) res.skipReasons.push("student / new grad");
     else if (res.yoe > 6) res.skipReasons.push(`too senior (${res.yoe} years since undergrad)`);
     else if (res.yoe === 6) res.flags.push("6 years since undergrad (edge of range)");
-  } else if (res.school) res.flags.push("no graduation year: check YOE manually");
+  } else res.flags.push("no graduation year: check YOE manually");
 
   const studentHeadline = STUDENT_HEADLINE.test(li.headline ?? "") && !/(founder|engineer at|engineer @)/i.test(li.headline ?? "");
   if (studentHeadline && !exps.some((e) => e.is_current))

@@ -5,6 +5,7 @@ import { MongoClient } from "mongodb";
 import path from "path";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
+import { evaluateHardFilters } from "../../config/arca-filters.js";
 import { companyConfig, computeTotalScore } from "../../config/company.js";
 import { UserData } from "../../types.js";
 import { fetchRecentRepositories } from "../../utils/profile-data-fetchers.js";
@@ -324,6 +325,7 @@ export async function rateUserV3(
     user.currentCompanyInsights,
     founderStartYear,
     isFounder,
+    evaluateHardFilters(user.linkedinExperience).schoolBonus
   );
 
   // Build combined reasoning string from per-criterion reasonings

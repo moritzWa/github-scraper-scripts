@@ -6,6 +6,8 @@ import path from "path";
 const DEFAULT_FILES = [
   "~/Desktop/arca-eng-candidates.csv",
   "~/Desktop/arca-hiring-network-matches.csv",
+  "~/Desktop/arca-checkpoint500.csv",
+  "~/Desktop/arca-github-pilot.csv",
 ];
 
 // Calibration profiles: never list as candidates.

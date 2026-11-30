@@ -81,9 +81,15 @@ async function seedRepos(seeds: string[]): Promise<string[]> {
   const rows = await chQuery<[string, number]>(`
     SELECT repo_name, count() c FROM github_events
     WHERE event_type IN ('PullRequestEvent','PushEvent') AND actor_login IN (${list})
-      AND created_at > now() - INTERVAL 2 YEAR
-    GROUP BY repo_name ORDER BY c DESC LIMIT 80`);
-  return rows.map((r) => r[0]);
+      AND created_at > now() - INTERVAL 4 YEAR
+    GROUP BY repo_name ORDER BY c DESC LIMIT 250`);
+  // plus repos the seeds own (their stargazers are the closest thing to "people who follow their work")
+  const own = await chQuery<[string]>(`
+    SELECT repo_name FROM github_events
+    WHERE event_type = 'WatchEvent' AND created_at > now() - INTERVAL 4 YEAR
+      AND lower(splitByChar('/', repo_name)[1]) IN (${seeds.map((s) => `'${s.toLowerCase().replace(/'/g, "")}'`).join(",")})
+    GROUP BY repo_name HAVING count() >= 5 ORDER BY count() DESC LIMIT 150`);
+  return [...new Set([...rows.map((r) => r[0]), ...own.map((r) => r[0])])];
 }
 
 async function searchCandidates(): Promise<string[]> {
@@ -113,8 +119,8 @@ async function main() {
   };
 
   const [stars, prs] = await Promise.all([
-    stargazersOfRepos(names, { minRepos: 2, sinceYears: 3, limit: 15000 }),
-    contributorsOfRepos(names, { minRepos: 1, sinceYears: 3, limit: 15000 }),
+    stargazersOfRepos(names, { minRepos: SEEDS_FILE ? 1 : 2, sinceYears: 3, limit: SEEDS_FILE ? 40000 : 15000 }),
+    contributorsOfRepos(names, { minRepos: 1, sinceYears: 3, limit: SEEDS_FILE ? 40000 : 15000 }),
   ]);
   console.log(`clickhouse: ${stars.length} starrers (>=2 repos), ${prs.length} PR/issue openers`);
   for (const s of stars) upsert(s.login, { starRepos: s.repoCount });
@@ -131,7 +137,7 @@ async function main() {
   for (const c of cands.values()) c.interest = c.starRepos + 2 * c.prRepos + (c.viaSearch ? 1 : 0);
 
   // Fetch profiles for the plausible slice only: cheap GraphQL batches.
-  const pool = [...cands.values()].sort((a, b) => b.interest - a.interest).slice(0, 20000);
+  const pool = [...cands.values()].sort((a, b) => b.interest - a.interest).slice(0, SEEDS_FILE ? 40000 : 20000);
   console.log(`profiles to fetch: ${pool.length} (cached: ${cacheSize()})`);
   const profiles = await cachedProfiles(pool.map((c) => c.login));
 

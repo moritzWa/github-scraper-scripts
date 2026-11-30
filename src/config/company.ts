@@ -3,6 +3,8 @@
 // in life sciences. Role: Founding Member of Technical Staff (NYC, in person).
 // To adapt for another company, duplicate this file and edit the values.
 
+import { MAX_SCHOOL_BONUS } from './arca-filters.js';
+
 export interface CriterionDefinition {
   key: string;
   label: string;
@@ -63,17 +65,6 @@ export const companyConfig: {
         1: 'Large established tech or a non-standout startup. Big-tech-only or quant-only careers (HRT, Two Sigma, Jane Street, Google, Meta, Amazon, Stripe, Notion, Figma, Airtable, Scale) are capped here: strong brands, but not the founding-engineer profile we want.',
         2: 'Venture-backed startup with strong investors, or a respected product company.',
         3: 'Top startup known for talent density and speed (Listen Labs, Decagon, Cognition, Modal, Ramp, Rogo, Hebbia, Basis, Clay, Sierra, Tennr, Anthropic, OpenAI, Cursor), or a YC/a16z Speedrun/Neo/SPC/Contrary company with real traction.',
-      },
-    },
-    {
-      key: 'education',
-      label: 'Education',
-      weight: 3,
-      tiers: {
-        0: 'No degree information, or a degree from an unremarkable university.',
-        1: 'Decent university outside the target list, no master\'s from a target school.',
-        2: 'Master\'s from an Ivy/Stanford/MIT/Berkeley/CMU on top of a weaker undergrad, or a top non-target CS program (Waterloo, Georgia Tech, UIUC, ETH, Oxbridge).',
-        3: 'Undergrad at an Ivy (incl. Cornell, Brown, Dartmouth), Stanford, MIT, Berkeley or CMU.',
       },
     },
     {
@@ -251,6 +242,7 @@ Guidelines:
 * Rank higher: founding engineers, first-10 engineers, technical co-founders, CTOs, MTS at seed to Series B startups; people who build agents and full-stack products; fellowships; hackathon winners; past student founders; researchers who also ship product code; life-science/health/comp-bio background is a bonus.
 * Rank lower: only quant or big-tech careers; pure researchers who do not ship product code; co-founders of funded, growing startups (they will not leave: hireability 0-1).
 * Mobility matters as much as quality. People at hot, fast-growing companies (Rogo, Ramp, OpenAI, Anthropic, Cursor, Actively AI, Reka, Pace etc.) will not leave: hireability 0. Founders of stagnating tiny startups, people whose role recently ended, and stealth/independent engineers are more gettable. Check LinkedIn start dates: a role that started less than 11 months ago is honeymoon (hireability 1).
+* School is a bonus scored separately in code (target-school undergrad or master's). Do not let school prestige influence any criterion: judge each on its own evidence.
 * Never invent facts. When evidence is missing (no LinkedIn, no web research), default to lower tiers: absence of evidence is not evidence.
 * For builder_signal and ai_agent_experience, only score high with concrete evidence from repos, launches or LinkedIn. A repo with <100 stars is not significant traction.
 * Be skeptical of web research: it can be wrong or hallucinated. If it conflicts with GitHub or LinkedIn, trust GitHub and LinkedIn.
@@ -274,7 +266,6 @@ ENGINEER_ARCHETYPE: founding engineer, full-stack, AI engineer
 LOCATION: New York, US
 startup_experience: "Founding engineer at YC company." -> 3
 company_pedigree: "YC-backed health startup with traction." -> 2
-education: "Cornell undergrad." -> 3
 location: "NYC." -> 3
 builder_signal: "Ships agents and full-stack apps, recent pushes, but modest stars." -> 2
 role_fit: "Full-stack plus agents." -> 3
@@ -299,7 +290,6 @@ ENGINEER_ARCHETYPE: backend/infra
 LOCATION: Seattle, US
 startup_experience: "Big-tech only." -> 0
 company_pedigree: "Amazon only: capped." -> 1
-education: "Georgia Tech, strong CS program but not on target list." -> 2
 location: "Seattle, not NYC or SF." -> 1
 builder_signal: "One stale C++ repo." -> 0
 role_fit: "Backend systems, no product or full-stack evidence." -> 1
@@ -391,7 +381,8 @@ export function computeStagnationBonus(
 companyConfig.maxTierSum =
   companyConfig.criteria.reduce((sum, c) => sum + 3 * (c.weight ?? 1), 0) +
   MAX_PROFILE_BONUS +
-  MAX_STAGNATION_BONUS;
+  MAX_STAGNATION_BONUS +
+  MAX_SCHOOL_BONUS;
 
 // Compute total score as weighted sum of tier values + profile bonus + stagnation bonus.
 // Used for ranking: higher sum = better fit.
@@ -409,7 +400,8 @@ export function computeTotalScore(
     headcountGrowth1y?: number | null;
   } | null,
   founderStartYear?: number | null,
-  isFounder?: boolean
+  isFounder?: boolean,
+  schoolBonus: number = 0
 ): number {
   const criteriaSum = companyConfig.criteria.reduce((sum, c) => {
     return sum + (criteriaScores[c.key] ?? 0) * (c.weight ?? 1);
@@ -418,6 +410,7 @@ export function computeTotalScore(
   return (
     criteriaSum +
     computeProfileBonus(profileData) +
-    computeStagnationBonus(companyInsights, founderStartYear, isFounder)
+    computeStagnationBonus(companyInsights, founderStartYear, isFounder) +
+    schoolBonus
   );
 }

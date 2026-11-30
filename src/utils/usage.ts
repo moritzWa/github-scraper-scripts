@@ -16,7 +16,13 @@ export const usage = {
   rapidApiCalls: 0,
   rapidApiCreditsRemaining: null as number | null,
   rapidApiCreditsLimit: null as number | null,
+  rapidApiCreditsStart: null as number | null, // remaining credits seen on the first response of this run
+  rapidApiCreditsEstimated: 0, // from call types, in case the header floors at 0 once overage starts
 };
+
+// Observed credit cost per endpoint (2026-11-30 probes).
+const RAPID_COST: Record<string, number> = { "/enrich-lead": 2, "/get-company-by-linkedinurl": 1, "/get-company-insights": 5 };
+const OVERAGE_USD_PER_CREDIT = 0.012;
 
 export function recordLlm(model: string, inTok = 0, outTok = 0, extraUsd = 0) {
   const key = Object.keys(PRICES).find((k) => model.startsWith(k)) ?? "gpt-4o";
@@ -30,12 +36,27 @@ export function recordLlm(model: string, inTok = 0, outTok = 0, extraUsd = 0) {
 }
 export const recordWebSearchTool = () => { usage.llm.usd += WEB_SEARCH_TOOL_USD; };
 export const recordSerper = () => { usage.serperCalls++; };
-export function recordRapid(headers?: Headers) {
+export function recordRapid(headers?: Headers, path = "") {
   usage.rapidApiCalls++;
+  usage.rapidApiCreditsEstimated += RAPID_COST[path] ?? 1;
   const rem = Number(headers?.get("x-ratelimit-credits-remaining"));
   const lim = Number(headers?.get("x-ratelimit-credits-limit"));
-  if (headers && !isNaN(rem) && headers.get("x-ratelimit-credits-remaining")) usage.rapidApiCreditsRemaining = rem;
+  if (headers && !isNaN(rem) && headers.get("x-ratelimit-credits-remaining")) {
+    usage.rapidApiCreditsRemaining = rem;
+    usage.rapidApiCreditsStart ??= rem + (RAPID_COST[path] ?? 1); // remaining is reported after the call
+  }
   if (headers && !isNaN(lim) && headers.get("x-ratelimit-credits-limit")) usage.rapidApiCreditsLimit = lim;
+}
+
+// Credits used by this run: header delta when available, else the per-endpoint estimate.
+export function creditsUsed(): number {
+  const delta = usage.rapidApiCreditsStart != null && usage.rapidApiCreditsRemaining != null ? usage.rapidApiCreditsStart - usage.rapidApiCreditsRemaining : 0;
+  return Math.max(delta, usage.rapidApiCreditsEstimated);
+}
+
+export function overageUsd(): number {
+  const planLeft = Math.max(usage.rapidApiCreditsStart ?? 0, 0);
+  return Math.max(0, creditsUsed() - planLeft) * OVERAGE_USD_PER_CREDIT;
 }
 
 export function usageSummary(): string {
@@ -43,7 +64,7 @@ export function usageSummary(): string {
   return [
     `LLM: ${usage.llm.calls} calls, $${usage.llm.usd.toFixed(2)} (${Object.entries(usage.llm.byModel).map(([k, v]) => `${k} ${v.calls} calls $${v.usd.toFixed(2)}`).join("; ")})`,
     `Serper: ${usage.serperCalls} queries, ~$${serper.toFixed(2)}`,
-    `RapidAPI: ${usage.rapidApiCalls} calls; credits remaining ${usage.rapidApiCreditsRemaining ?? "?"} of ${usage.rapidApiCreditsLimit ?? "?"}`,
+    `RapidAPI: ${usage.rapidApiCalls} calls; ${creditsUsed()} credits used (start ${usage.rapidApiCreditsStart ?? "?"}, remaining ${usage.rapidApiCreditsRemaining ?? "?"} of ${usage.rapidApiCreditsLimit ?? "?"}); overage ~${overageUsd().toFixed(2)}`,
   ].join("\n");
 }
 

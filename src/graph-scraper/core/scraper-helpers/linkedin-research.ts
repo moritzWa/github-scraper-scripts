@@ -12,6 +12,7 @@ import { isLinkedInDomain } from "../../../utils/prime-scraper-api-utils.js";
 import { DbGraphUser, GraphUser } from "../../types.js";
 import openai from "../openai.js";
 import { createLimiter, fetchWithRetry } from "../../../utils/limiter.js";
+import { parseLinkedInSnippet, snippetLocationMismatch } from "./linkedin-snippet.js";
 import { recordRapid, recordSerper } from "../../../utils/usage.js";
 
 // If you are in an environment where fetch is not globally available (e.g., older Node.js versions),
@@ -97,10 +98,9 @@ export async function fetchLinkedInData(
         `[${user.login}] Not enough identifying info to search for LinkedIn. Skipping.`
       );
     } else {
-      const searchedLinkedinUrl = await fetchLinkedInProfileUsingSearch(
-        user,
-        optimizedQuery
-      );
+      const hit = await fetchLinkedInSearchHit(user, optimizedQuery);
+      const searchedLinkedinUrl = hit?.url ?? null;
+      if (hit) user.linkedinSnippet = parseLinkedInSnippet(hit.snippet, hit.title);
       if (searchedLinkedinUrl) {
         user.linkedinUrl = searchedLinkedinUrl;
         console.log(
@@ -115,6 +115,12 @@ export async function fetchLinkedInData(
     console.log(
       `[${user.login}] Found LinkedIn URL in profile data: ${linkedinUrl}`
     );
+  }
+
+  // A snippet that already shows a different city saves the paid profile lookup (the hard filter would drop it anyway)
+  if (!user.linkedinExperience && snippetLocationMismatch(user.linkedinSnippet?.location)) {
+    console.log(`[${user.login}] Snippet location "${user.linkedinSnippet?.location}" is outside NYC/SF: skipping LinkedIn lookup.`);
+    return;
   }
 
   if (user.linkedinUrl && !user.linkedinExperience) {
@@ -174,15 +180,17 @@ async function rapidGet(pathAndQuery: string): Promise<any | null> {
         await sleep(5000);
         continue;
       }
-      recordRapid(response.headers);
+      recordRapid(response.headers, pathAndQuery.split("?")[0]);
       if (response.ok) return response.json();
       const body = await response.text();
+      // Quota, billing and access errors stop the whole run instead of being retried into a wall.
+      if (response.status === 402 || response.status === 403) throw new RapidAPICreditsExhaustedError(response.status, body);
       if (response.status === 429) {
-        if (/quota|exceeded the (monthly|daily)/i.test(body)) throw new RapidAPICreditsExhaustedError(429, body);
+        if (/quota|exceeded the (monthly|daily)|upgrade|billing|credits/i.test(body)) throw new RapidAPICreditsExhaustedError(429, body);
+        if (attempt === 5) throw new RapidAPICreditsExhaustedError(429, "still rate limited after 5 backoffs: " + body.slice(0, 200));
         await sleep(20000);
         continue;
       }
-      if (response.status === 402) throw new RapidAPICreditsExhaustedError(402, body);
       if (response.status >= 500 && attempt < 5) {
         await sleep(5000);
         continue;
@@ -362,15 +370,21 @@ export async function fetchCurrentEmployerInsights(
 // Calls are serialized with a small gap to stay under both providers' rate limits.
 const searchLimiter = createLimiter(1, 400);
 
-export async function fetchLinkedInProfileUsingSearch(
+export interface LinkedInSearchHit {
+  url: string;
+  title?: string;
+  snippet?: string;
+}
+
+export async function fetchLinkedInSearchHit(
   user: UserData,
   optimizedQuery?: string
-): Promise<string | null> {
+): Promise<LinkedInSearchHit | null> {
   const terms = optimizedQuery || (user.name || user.login) + " Software Engineer";
   const q = "site:linkedin.com/in/ " + terms;
   return searchLimiter(async () => {
     try {
-      let urls: string[] = [];
+      let hits: LinkedInSearchHit[] = [];
       if (process.env.SERPER_API_KEY) {
         recordSerper();
         const res = await fetchWithRetry("https://google.serper.dev/search", {
@@ -378,24 +392,28 @@ export async function fetchLinkedInProfileUsingSearch(
           headers: { "X-API-KEY": process.env.SERPER_API_KEY, "Content-Type": "application/json" },
           body: JSON.stringify({ q, num: 5 }),
         });
-        urls = ((await res.json()) as any).organic?.map((r: any) => r.link) ?? [];
+        hits = (((await res.json()) as any).organic ?? []).map((r: any) => ({ url: r.link, title: r.title, snippet: r.snippet }));
       } else if (process.env.BRAVE_API_KEY) {
         const res = await fetchWithRetry(
           "https://api.search.brave.com/res/v1/web/search?q=" + encodeURIComponent(q) + "&count=5",
           { headers: { Accept: "application/json", "X-Subscription-Token": process.env.BRAVE_API_KEY } }
         );
-        urls = ((await res.json()) as any).web?.results?.map((r: any) => r.url) ?? [];
+        hits = (((await res.json()) as any).web?.results ?? []).map((r: any) => ({ url: r.url, title: r.title, snippet: r.description }));
       } else {
         console.error("Set SERPER_API_KEY or BRAVE_API_KEY to search for LinkedIn profiles.");
         return null;
       }
-      const hit = urls.find((u) => u?.includes("linkedin.com/in/"));
-      return hit ? hit.split("?")[0] : null;
+      const hit = hits.find((h) => h.url?.includes("linkedin.com/in/"));
+      return hit ? { ...hit, url: hit.url.split("?")[0] } : null;
     } catch (error: any) {
       console.error("LinkedIn search failed for " + user.login + ": " + error.message);
       return null;
     }
   });
+}
+
+export async function fetchLinkedInProfileUsingSearch(user: UserData, optimizedQuery?: string): Promise<string | null> {
+  return (await fetchLinkedInSearchHit(user, optimizedQuery))?.url ?? null;
 }
 
 export async function generateLinkedInExperienceSummary(

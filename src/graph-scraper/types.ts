@@ -71,6 +71,8 @@ export interface GraphUser {
   linkedinExperienceSummary?: string | null | undefined;
   currentCompanyInsights?: CompanyInsights | null;
   arcaFilter?: HardFilterResult;
+  // Free school/company/location parsed from the LinkedIn search-result snippet (see linkedin-snippet.ts)
+  linkedinSnippet?: { raw: string; title?: string; education?: string; company?: string; location?: string } | null;
   discovery?: { starRepos: number; prRepos: number; viaSearch: boolean; region: string };
   parentRatings?: Array<{ parent: string; rating: number }>;
   averageParentRating?: number;
