@@ -21,6 +21,19 @@ npm run export-arca -- --out output/arca-pilot  # ranked list
 npm test
 ```
 
+### Seed-engineer graph (current mode)
+Seeds are engineers at hot startups (`seedProfiles` in company.ts, validated with `src/discovery/check-seeds.ts`). They are never scored.
+
+```bash
+MAX_DEPTH=1 MAX_USERS=<n seeds> npm run scrape            # crawl the seeds' following edges (seeds first: priority 1000)
+npx tsx src/discovery/discover.ts --seeds output/seed-keep.json --limit 1500 --seed   # ClickHouse peers of the seeds' repos + startup-bio search
+npx tsx src/discovery/prescreen.ts                         # batched GraphQL profile screen: region, name, activity, dedupe
+MAX_DEPTH=2 MAX_USERS=500 npm run scrape                   # LinkedIn + hard filters + scoring
+npx tsx src/graph-scraper/scripts/refilter.ts              # re-run hard filters on stored LinkedIn data after rule changes (no API calls)
+```
+Each run prints API usage (LLM $, Serper queries, RapidAPI credits remaining) and appends it to `output/usage.jsonl`.
+RapidAPI is the binding budget: about 1.3 credits per scraped profile (LinkedIn enrich-lead is ~2 credits); company insights are fetched only after the hard filters pass.
+
 ### Stargazers are gone: use ClickHouse
 GitHub's stargazers/watchers endpoints now return 404 (REST) or empty (GraphQL). The public ClickHouse playground
 (`play.clickhouse.com`, user `play`, table `github_events`) mirrors GH Archive with minute-level freshness, so

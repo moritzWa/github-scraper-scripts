@@ -26,6 +26,7 @@ export function targetSchool(name?: string | null): string | null {
 
 const GRAD_DEGREE = /\b(master|m\.?s\.?c?\b|m\.?eng|mba|ph\.?d|doctor|m\.?a\.?\b|mph|msc|ms\b)/i;
 const UNDERGRAD_DEGREE = /\b(bachelor|b\.?s\.?c?\b|b\.?a\.?\b|a\.?b\.?\b|s\.?b\.?\b|b\.?eng|bsc|undergrad)/i;
+const NOT_UNDERGRAD_SCHOOL = /\\b(high school|secondary school|preparatory|prep school|academy|gymnasium|lyceum|bootcamp|boot camp|general assembly|flatiron|hack reactor|app academy|lambda school|codesmith|fullstack academy|coursera|udacity|udemy|edx|school of (the|science)|escola|colegio|liceo)\\b/i;
 const NON_SOFTWARE = /\b(mechanical|structural|civil|energy|chemical|electrical|hardware|manufacturing|process engineer|field engineer|sales engineer|solutions engineer|support engineer|quality engineer)\b/i;
 const SOFTWARE_TITLE = /\b(software|full[- ]?stack|front[- ]?end|back[- ]?end|swe|developer|member of technical staff|mts|founding engineer|founder|co-?founder|cto|engineer|ai engineer|ml engineer|machine learning|data engineer|technical)\b/i;
 const FOUNDER_TITLE = /\b(founder|co-?founder|cto|ceo|chief)\b/i;
@@ -63,12 +64,25 @@ export function evaluateHardFilters(
 
   // --- education
   const endYear = (e: { end_year: string }) => Number(e.end_year) || null;
-  const undergrads = edus.filter((e) => !GRAD_DEGREE.test(e.degree ?? "") || UNDERGRAD_DEGREE.test(e.degree ?? ""));
-  const undergrad = [...undergrads].sort((a, b) => (endYear(a) ?? 9999) - (endYear(b) ?? 9999))[0] ?? edus[0];
+  // High schools and bootcamps are not the undergrad; among degrees prefer a target school, else the earliest.
+  const real = edus.filter((e) => !NOT_UNDERGRAD_SCHOOL.test(e.school ?? ""));
+  const undergrads = real.filter((e) => !GRAD_DEGREE.test(e.degree ?? "") || UNDERGRAD_DEGREE.test(e.degree ?? ""));
+  const pool = undergrads.length ? undergrads : real;
+  // Coursework/certificates at a target school (no degree) must not outrank the real undergrad degree.
+  const explicit = pool.filter((e) => UNDERGRAD_DEGREE.test(e.degree ?? ""));
+  const byEnd = [...(explicit.length ? explicit : pool)].sort((a, b) => (endYear(a) ?? 9999) - (endYear(b) ?? 9999));
+  const undergrad = byEnd.find((e) => targetSchool(e.school)) ?? byEnd[0];
   const mastersAtTarget = edus.find((e) => GRAD_DEGREE.test(e.degree ?? "") && !UNDERGRAD_DEGREE.test(e.degree ?? "") && targetSchool(e.school));
   if (undergrad) {
     res.school = undergrad.school || null;
     res.gradYear = endYear(undergrad);
+    if (!res.gradYear) {
+      // LinkedIn often omits the end year: estimate from the start year, else from the first job.
+      const start = Number(undergrad.start_year) || null;
+      const firstJob = Math.min(...exps.map((e) => e.start_year || 9999));
+      res.gradYear = start ? start + 4 : firstJob < 9999 ? firstJob : null;
+      if (res.gradYear) res.flags.push(`grad year estimated as ${res.gradYear}`);
+    }
     res.schoolLabel = targetSchool(undergrad.school);
   }
   if (res.school && !res.schoolLabel) {
@@ -84,11 +98,14 @@ export function evaluateHardFilters(
     else if (res.yoe === 6) res.flags.push("6 years since undergrad (edge of range)");
   } else if (res.school) res.flags.push("no graduation year: check YOE manually");
 
-  if (STUDENT_HEADLINE.test(li.headline ?? "") && !/(founder|engineer at|engineer @)/i.test(li.headline ?? ""))
-    res.flags.push(`headline mentions student/intern: "${li.headline}" (possibly outdated)`);
+  const studentHeadline = STUDENT_HEADLINE.test(li.headline ?? "") && !/(founder|engineer at|engineer @)/i.test(li.headline ?? "");
+  if (studentHeadline && !exps.some((e) => e.is_current))
+    res.skipReasons.push("student (headline) with no current role");
+  else if (studentHeadline) res.flags.push(`headline mentions student/intern: "${li.headline}" (possibly outdated)`);
 
   // --- current role
-  const cur = exps.find((e) => e.is_current) ?? null;
+  // is_current is sometimes unset on the live role: fall back to the newest role with no end date.
+  const cur = exps.find((e) => e.is_current) ?? exps.find((e) => !e.end_year && !e.end_month && e.start_year) ?? null;
   if (!cur) {
     res.flags.push("no current role listed (between roles / stealth?)");
   } else {

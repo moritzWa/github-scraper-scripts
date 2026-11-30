@@ -54,10 +54,11 @@ export interface ProfileLite {
   linkedin: string | null;
   publicRepos: number;
   isHireable: boolean;
+  lastPush: string | null; // most recent push to any public repo (null if none)
 }
 
 const PROFILE_FIELDS = `login name bio location company createdAt websiteUrl twitterUsername isHireable
-  followers { totalCount } repositories(privacy: PUBLIC) { totalCount }
+  followers { totalCount } repositories(privacy: PUBLIC, first: 1, orderBy: {field: PUSHED_AT, direction: DESC}) { totalCount nodes { pushedAt } }
   socialAccounts(first: 6) { nodes { provider url } }`;
 
 // Batch-fetch profiles via GraphQL aliases: ~1 rate-limit point per 50 users
@@ -103,6 +104,7 @@ export async function fetchProfilesBatch(
         linkedin,
         publicRepos: u.repositories.totalCount,
         isHireable: !!u.isHireable,
+        lastPush: u.repositories.nodes?.[0]?.pushedAt ?? null,
       });
     }
     for (const [k, v] of found) out.set(k, v);

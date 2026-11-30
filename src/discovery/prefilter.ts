@@ -37,6 +37,8 @@ export function prefilter(p: ProfileLite, interest: number, dedupe: DedupeIndex)
   if (ORG_LIKE.test(p.name)) return res("org-like account");
   if (STUDENT.test(`${p.bio ?? ""} ${p.company ?? ""}`)) return res("student/intern bio");
   if (p.publicRepos < 3) return res("fewer than 3 public repos");
+  // Dormant accounts: 75% of the users the 500-profile checkpoint dropped for low activity had <20 contributions/yr.
+  if (p.lastPush !== undefined && (!p.lastPush || Date.now() - new Date(p.lastPush).getTime() > 400 * 864e5)) return res("no public push in the last year");
   if (p.followers > 5000) return res("too famous (>5k followers)");
   if (/arca/i.test(p.company ?? "")) return res("current Arca employee");
   const known = dedupe.isKnown({ name: p.name, linkedin: p.linkedin });

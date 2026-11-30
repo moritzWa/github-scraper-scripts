@@ -23,7 +23,7 @@ const MAX_DEPTH = Number(process.env.MAX_DEPTH ?? 20);
 const MIN_PRIORITY = 0; // effectively no floor - queue is gated by MIN_BEST_PARENT_RATING instead
 const MIN_BEST_PARENT_RATING = 50; // require at least one parent scored >= 50
 const STATS_INTERVAL = 10;
-const SEED_PRIORITY = 100;
+const SEED_PRIORITY = 1000; // above any child's priority + parent-rating boost, so seeds always go first
 const SEED_RATING = 60;
 
 // Queue selection: prioritize users whose BEST parent is high-rated
@@ -251,6 +251,8 @@ async function main() {
   await Promise.all(Array.from({ length: CONCURRENCY }, (_, i) => worker(i + 1)));
   await usersCol.updateMany({ status: "processing" }, { $set: { status: "pending" } });
   await printStats(usersCol);
+  console.log(usageSummary());
+  saveUsage();
   console.log(claimed >= MAX_USERS ? `Stopped after MAX_USERS=${MAX_USERS}.` : "Queue empty or stopped. Done.");
   await client.close();
 }

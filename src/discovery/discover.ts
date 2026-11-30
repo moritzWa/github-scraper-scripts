@@ -140,7 +140,9 @@ async function main() {
   const skip = (r: string) => { skips[r] = (skips[r] ?? 0) + 1; };
   const kept: Array<Cand & { p: ProfileLite; region: Region; score: number }> = [];
 
+  const seedSet = new Set<string>(SEEDS_FILE ? JSON.parse(fs.readFileSync(SEEDS_FILE, "utf8")).map((s: string) => s.toLowerCase()) : []);
   for (const c of pool) {
+    if (seedSet.has(c.login.toLowerCase())) { skip("is a seed"); continue; }
     const p = profiles.get(c.login.toLowerCase());
     if (!p) { skip("profile not found"); continue; }
     const r = prefilter(p, c.interest, dedupe);

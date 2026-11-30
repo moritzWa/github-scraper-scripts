@@ -43,6 +43,35 @@ describe("evaluateHardFilters", () => {
     const intern = profile(); intern.experiences[0].title = "Software Engineer Intern";
     expect(evaluateHardFilters(intern, NOW).skipReasons).toContain("internship, not full-time");
   });
+  it("ignores high schools and bootcamps when finding the undergrad", () => {
+    const p = profile({ educations: [
+      { school: "Stuyvesant High School", degree: "", field_of_study: "", date_range: "", start_year: "2015", end_year: "2019" },
+      { school: "Brown University", degree: "Bachelor of Arts", field_of_study: "", date_range: "", start_year: "2019", end_year: "2023" },
+      { school: "General Assembly", degree: "", field_of_study: "", date_range: "", start_year: "2023", end_year: "2023" },
+    ] });
+    const r = evaluateHardFilters(p, NOW);
+    expect(r.schoolLabel).toBe("Brown");
+    expect(r.gradYear).toBe(2023);
+    expect(r.skipReasons).toEqual([]);
+  });
+  it("estimates a missing grad year and prefers the real degree over coursework", () => {
+    const p = profile({ educations: [
+      { school: "University at Buffalo", degree: "Bachelor of Science", field_of_study: "", date_range: "", start_year: "2018", end_year: "" },
+      { school: "University of Pennsylvania", degree: "", field_of_study: "Coursework", date_range: "", start_year: "2022", end_year: "2022" },
+    ] });
+    const r = evaluateHardFilters(p, NOW);
+    expect(r.skipReasons).toContain("school not in target list");
+    const q = profile(); q.educations[0].end_year = ""; q.educations[0].start_year = "2019";
+    const rq = evaluateHardFilters(q, NOW);
+    expect(rq.gradYear).toBe(2023);
+    expect(rq.flags.join()).toMatch(/estimated/);
+  });
+  it("treats an open-ended role as current and skips students without a job", () => {
+    const p = profile(); p.experiences[0].is_current = false; p.experiences[0].end_year = ""; p.experiences[0].end_month = "";
+    expect(evaluateHardFilters(p, NOW).company).toBe("Acme");
+    const s = profile({ headline: "CS student @ NYU", experiences: [{ ...profile().experiences[0], is_current: false, end_year: 2024 }] });
+    expect(evaluateHardFilters(s, NOW).skipReasons.join()).toMatch(/student/);
+  });
   it("exempts founders from tenure and flags January starts", () => {
     const f = profile(); f.experiences[0].title = "Co-founder & CTO"; f.experiences[0].start_year = 2026; f.experiences[0].start_month = 1;
     const r = evaluateHardFilters(f, NOW);

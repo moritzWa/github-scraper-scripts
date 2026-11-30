@@ -171,6 +171,18 @@ export async function scrapeUser(
         );
       }
 
+      // Reuse LinkedIn / web research already paid for in an earlier run (re-queued users, retries)
+      const prev = usersCol
+        ? await usersCol.findOne(
+            { _id: username } as any,
+            { projection: { linkedinUrl: 1, linkedinExperience: 1, linkedinExperienceSummary: 1, currentCompanyInsights: 1, webResearchInfoOpenAI: 1, webResearchInfoGemini: 1, webResearchPromptText: 1 } }
+          )
+        : null;
+      if (prev?.linkedinExperience) {
+        const { _id, ...cached } = prev as any;
+        Object.assign(user, cached);
+      }
+
       // Fetch LinkedIn data
       await fetchLinkedInData(user, usersCol, { skipCompanyInsights: true });
 

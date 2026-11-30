@@ -14,23 +14,22 @@ if (!process.env.OPENAI_API_KEY) {
   // For now, we'll log and proceed, which might lead to runtime errors if the key is truly needed immediately.
 }
 
+// Record token usage of every call for cost reporting by reading a clone of each response.
+const trackedFetch = async (url: any, init?: any) => {
+  const res = await fetch(url, init);
+  const u = String(url);
+  if (res.ok && /\/(chat\/completions|responses)$/.test(u)) {
+    res.clone().json().then((j: any) => {
+      recordLlm(j?.model ?? "gpt-4o", j?.usage?.prompt_tokens ?? j?.usage?.input_tokens ?? 0, j?.usage?.completion_tokens ?? j?.usage?.output_tokens ?? 0);
+      if (u.endsWith("/responses")) recordWebSearchTool();
+    }).catch(() => {});
+  }
+  return res;
+};
+
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY, // This will be undefined if not set, OpenAI constructor handles it
+  fetch: trackedFetch as any,
 });
-
-// Record token usage of every call for cost reporting.
-const track = (obj: any, method: string, webSearch = false) => {
-  const orig = obj[method].bind(obj);
-  obj[method] = async (...args: any[]) => {
-    const res = await orig(...args);
-    const u = res?.usage;
-    recordLlm(res?.model ?? args[0]?.model ?? "gpt-4o", u?.prompt_tokens ?? u?.input_tokens ?? 0, u?.completion_tokens ?? u?.output_tokens ?? 0);
-    if (webSearch) recordWebSearchTool();
-    return res;
-  };
-};
-track(openai.chat.completions, "create");
-track(openai.beta.chat.completions, "parse");
-track(openai.responses, "create", true);
 
 export default openai;

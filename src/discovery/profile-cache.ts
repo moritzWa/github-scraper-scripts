@@ -13,7 +13,8 @@ export function cacheSize(): number {
 
 // GraphQL batch fetch with an on-disk cache (resumable; ~1 rate-limit point per 40 users).
 export async function cachedProfiles(logins: string[]): Promise<Map<string, ProfileLite>> {
-  const need = logins.filter((l) => !(l.toLowerCase() in cache));
+  // entries cached before lastPush existed are refetched once
+  const need = logins.filter((l) => !(l.toLowerCase() in cache) || (cache[l.toLowerCase()] && cache[l.toLowerCase()]!.lastPush === undefined));
   let done = 0;
   const fetched = await fetchProfilesBatch(need, (found) => {
     for (const [k, v] of found) cache[k] = v;
@@ -23,7 +24,7 @@ export async function cachedProfiles(logins: string[]): Promise<Map<string, Prof
     }
   });
   // anything not returned is a deleted/renamed account
-  for (const l of need) if (!(l.toLowerCase() in cache)) cache[l.toLowerCase()] = fetched.get(l.toLowerCase()) ?? null;
+  for (const l of need) if (!fetched.has(l.toLowerCase())) cache[l.toLowerCase()] = null;
   if (need.length) fs.writeFileSync(cachePath, JSON.stringify(cache));
   const out = new Map<string, ProfileLite>();
   for (const l of logins) {
