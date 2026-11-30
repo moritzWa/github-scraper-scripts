@@ -37,6 +37,27 @@ const STUDENT_HEADLINE = /\b(student|undergrad|candidate|intern)\b/i;
 export const MAX_SCHOOL_BONUS = 9;
 export const MASTERS_ONLY_SCHOOL_BONUS = 4;
 
+// --- title guard: non-engineering titles are flagged and capped at tier B (they never reach A) ---
+const NON_ENGINEERING_TITLE = /\b(operations?|business (technology|development|analyst|operations)|solutions? (coordinator|associate|consultant|specialist)|coordinator|associate|pre-?sales|sales|account (executive|manager)|scouts?|advisor|marketing|recruit(er|ing)|analyst|consultant|specialist|designer|investor|partner|it specialist|information technology)\b/i;
+const MANAGER_TITLE = /\b(manager|director|vp|vice president)\b/i;
+const CEO_TITLE = /\b(ceo|chief executive|president)\b/i;
+const ENGINEERING_WORD = /\b(engineers?|engineering|developer|software|swe|mts|member of technical staff|cto|chief technology|technical|founding eng|full[- ]?stack|programmer|architect|tech lead|machine learning)\b/i;
+
+// Returns the flag text when the current title is not an engineering title. Founding Eng / CTO / technical
+// founders count as engineering; a CEO-only title needs repo evidence of engineering work (hasEngineeringEvidence).
+export function titleGuard(role: string | null | undefined, hasEngineeringEvidence = false): string | null {
+  if (!role) return null;
+  const guard = `title guard: "${role}" is not an engineering title (capped at tier B)`;
+  if (/pre-?sales/i.test(role)) return guard;
+  if (MANAGER_TITLE.test(role) && !/\b(founder|co-?founder|cto|founding)\b/i.test(role)) return guard;
+  if (ENGINEERING_WORD.test(role) || /\bfounding\b/i.test(role)) return null;
+  if (CEO_TITLE.test(role) || /\b(founder|co-?founder)\b/i.test(role)) {
+    // "Founder" alone is a founder title; CEO-only needs engineering evidence
+    return CEO_TITLE.test(role) && !hasEngineeringEvidence ? guard : null;
+  }
+  return NON_ENGINEERING_TITLE.test(role) ? guard : null;
+}
+
 export interface HardFilterResult {
   skipReasons: string[]; // non-empty: drop the profile
   flags: string[]; // keep, but show to the reviewer
@@ -173,7 +194,7 @@ export function evaluateHardFilters(
 // Tiering on the total score: thresholds are fractions of the maximum possible score.
 export function assignTier(score: number, max: number, flags: string[]): "A" | "B" | "C" | null {
   const f = score / max;
-  const hasMajorFlag = flags.some((x) => /placeholder|check manually|no current role|check career history/.test(x));
+  const hasMajorFlag = flags.some((x) => /placeholder|check manually|no current role|check career history|title guard/.test(x));
   if (f >= 0.62 && !hasMajorFlag) return "A";
   if (f >= 0.5) return "B";
   if (f >= 0.4) return "C";

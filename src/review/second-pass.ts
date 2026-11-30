@@ -38,6 +38,7 @@ const ReviewSchema = z.object({
   tech_stack_fit: Judgement,
   shipped_fullstack: Verdict,
   agent_product: Verdict,
+  real_users_or_deploy: z.boolean().describe("True only if the evidence shows a deployed product or real users (homepage/deploy URL, user counts, customers, meaningful adoption)"),
   confidence: z.enum(["low", "medium", "high"]),
   verdict: z.string().describe("At most 40 words: what this person ships and whether they fit a founding full-stack/agent role"),
 });
@@ -59,6 +60,7 @@ Judge ONLY the criteria below, from the evidence provided (GitHub dossier + Link
 * READMEs and LinkedIn text can exaggerate: prefer commits, dependencies and PRs. Merged PRs to well-known repos are strong evidence.
 * Do not let school, employer prestige or follower counts influence any score.
 * shipped_fullstack: yes = shipped product with frontend and backend; partial = one side or small scale; no = evidence against; unknown = cannot tell. agent_product: same for LLM agents / RAG / document-processing products.
+* STRICT RUBRIC for the product-shipping criteria (builder_signal, role_fit, ai_agent_experience): a score of 3 requires at least 2 shipped repos with recent commits (commits in the last 12 months by this author) PLUS a deployed product or real users (set real_users_or_deploy = true only with such evidence). Otherwise the maximum is 2. A single repo, tutorials, forks, demos and hackathon prototypes without users are 2 at most; unknown is null. Founders and engineers whose shipping is visible only in LinkedIn roles may still reach 2 there.
 * confidence: how much evidence you actually saw.
 
 Criteria (score 0-3 each):
@@ -92,6 +94,25 @@ export async function reviewCandidate(c: Candidate, dossier: Dossier): Promise<R
   return res.choices[0]?.message?.parsed ?? null;
 }
 
+const STRICT_KEYS: ReviewedKey[] = ["builder_signal", "role_fit", "ai_agent_experience"];
+
+// Enforces the strict rubric in code: a 3 on a product-shipping criterion needs >= 2 repos with recent author
+// commits and a deploy/real-users signal; otherwise it is clamped to 2. Unknown (null) is never touched.
+export function applyStrictRubric(review: Review, dossier: Dossier): { review: Review; clamped: ReviewedKey[] } {
+  const shipped = dossier.repos.filter((r) => r.commitsLast12m >= 3).length;
+  const ok = shipped >= 2 && review.real_users_or_deploy;
+  const clamped: ReviewedKey[] = [];
+  const out: Review = { ...review };
+  for (const k of STRICT_KEYS) {
+    const s = review[k].score;
+    if (s != null && s > 2 && !ok) {
+      out[k] = { ...review[k], score: 2 };
+      clamped.push(k);
+    }
+  }
+  return { review: out, clamped };
+}
+
 // Unknown keeps the pass-1 score; a known judgement is blended 70/30 with pass 1 (50/50 when confidence is low).
 export function blendScores(pass1: Record<string, number>, review: Review): Record<ReviewedKey, number> {
   const w2 = review.confidence === "low" ? 0.5 : 0.7;
@@ -113,10 +134,11 @@ export function rescore(rating1: number, pass1: Record<string, number>, blended:
   return Math.round(r * 10) / 10;
 }
 
-function secondPassDoc(rating1: number, pass1: Record<string, number>, review: Review, dossier: Dossier) {
+function secondPassDoc(rating1: number, pass1: Record<string, number>, rawReview: Review, dossier: Dossier) {
+  const { review, clamped } = applyStrictRubric(rawReview, dossier);
   const blended = blendScores(pass1, review);
   return {
-    model: MODEL, at: new Date(), rating1, rating2: rescore(rating1, pass1, blended), blended, review,
+    model: MODEL, rubric: "strict-v2", clamped, at: new Date(), rating1, rating2: rescore(rating1, pass1, blended), blended, review,
     dossierSummary: { repos: dossier.repos.map((r) => r.url), prs: dossier.prs.totalOpened, mergedPrs: dossier.prs.merged },
   };
 }
@@ -151,7 +173,7 @@ async function main() {
     await runPool(todo, 4, async (u) => {
       if (overBudget()) return;
       try {
-        const dossier = await buildDossier(u._id);
+        const dossier: Dossier = (!has("refetch") && u.dossier) || (await buildDossier(u._id));
         const review = await reviewCandidate({ login: u._id, name: u.name, bio: u.bio, company: u.company, followers: u.followers, linkedinSummary: u.linkedinExperienceSummary }, dossier);
         if (!review) return;
         const doc = secondPassDoc(u.rating, u.criteriaScores ?? {}, review, dossier);
@@ -179,13 +201,13 @@ async function calibration(db: any, overBudget: () => boolean) {
   for (const r of csv.slice(1)) conf[r[gi].toLowerCase()] = r[ci];
   const docs = await calib.find({}).toArray();
   await runPool(docs, 3, async (d: any) => {
-    if (d.secondPass || overBudget()) return;
+    if ((d.secondPass && !has("force")) || overBudget()) return;
     if (!d.linkedinSummary && d.linkedinUrl) {
       const li = await fetchLinkedInExperienceViaRapidAPI(d.linkedinUrl).catch(() => null);
       if (li) d.linkedinSummary = await generateLinkedInExperienceSummary(li);
     }
     const gh = await rest<any>("GET /users/{username}", { username: d._id });
-    const dossier = await buildDossier(d._id);
+    const dossier: Dossier = (!has("refetch") && d.dossier) || (await buildDossier(d._id));
     const review = await reviewCandidate({ login: d._id, name: d.name, bio: gh?.bio, company: gh?.company, followers: gh?.followers, linkedinSummary: d.linkedinSummary }, dossier);
     if (!review) return;
     const sp = secondPassDoc(d.rating, d.criteriaScores ?? {}, review, dossier);

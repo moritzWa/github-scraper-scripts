@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { detectMarkers, languagePercents, parsePackageDeps, parsePythonDeps, pickRepos } from "./dossier.js";
-import { blendScores, rescore, Review } from "./second-pass.js";
+import { applyStrictRubric, blendScores, rescore, Review } from "./second-pass.js";
 
 const j = (score: number | null) => ({ score, evidence: "", urls: [] });
 const review = (scores: Array<number | null>, confidence: "low" | "medium" | "high" = "high"): Review => ({
   builder_signal: j(scores[0]), role_fit: j(scores[1]), ai_agent_experience: j(scores[2]), talent_magnet: j(scores[3]), seniority_fit: j(scores[4]), tech_stack_fit: j(scores[5]),
-  shipped_fullstack: "yes", agent_product: "unknown", confidence, verdict: "",
+  shipped_fullstack: "yes", agent_product: "unknown", real_users_or_deploy: true, confidence, verdict: "",
 });
 
 describe("dossier helpers", () => {
@@ -28,6 +28,29 @@ describe("dossier helpers", () => {
       { fork: false, archived: true, stargazers_count: 500, pushed_at: "2026-10-01", size: 100, id: "archived" },
     ];
     expect(pickRepos(repos, 2, now).map((r) => r.id)).toEqual(["recent", "old"]);
+  });
+});
+
+const dossierWith = (commits: number[]) => ({
+  login: "x", publicRepos: commits.length, prs: { totalOpened: 0, merged: 0, recent: [] }, fetchedAt: "",
+  repos: commits.map((c, i) => ({ name: "r" + i, url: "u" + i, description: null, homepage: null, stars: 0, forks: 0, language: null, pushedAt: null, languages: {}, readme: "", commitsLast12m: c, recentCommits: [], markers: [], deps: [] })),
+});
+
+describe("strict rubric", () => {
+  it("clamps a 3 to 2 without two recently-committed repos and a deploy/real-users signal", () => {
+    const r = review([3, 3, 3, 3, 3, 3]);
+    const one = applyStrictRubric(r, dossierWith([20, 0]));
+    expect(one.review.builder_signal.score).toBe(2);
+    expect(one.review.talent_magnet.score).toBe(3); // only product-shipping criteria are clamped
+    expect(one.clamped.sort()).toEqual(["ai_agent_experience", "builder_signal", "role_fit"]);
+    const noDeploy = applyStrictRubric({ ...r, real_users_or_deploy: false }, dossierWith([20, 9]));
+    expect(noDeploy.review.role_fit.score).toBe(2);
+    const ok = applyStrictRubric(r, dossierWith([20, 9]));
+    expect(ok.review.builder_signal.score).toBe(3);
+    expect(ok.clamped).toEqual([]);
+  });
+  it("never touches unknown (null) scores", () => {
+    expect(applyStrictRubric(review([null, null, null, null, null, null]), dossierWith([])).review.builder_signal.score).toBeNull();
   });
 });
 

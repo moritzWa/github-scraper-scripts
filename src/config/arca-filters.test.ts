@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignTier, evaluateHardFilters, MAX_SCHOOL_BONUS, MASTERS_ONLY_SCHOOL_BONUS, targetSchool } from "./arca-filters.js";
+import { assignTier, evaluateHardFilters, MAX_SCHOOL_BONUS, MASTERS_ONLY_SCHOOL_BONUS, targetSchool, titleGuard } from "./arca-filters.js";
 import { regionOf } from "../discovery/geo.js";
 import { linkedinSlug, normalizeName, parseCsv } from "../discovery/dedupe.js";
 import { createLimiter } from "../utils/limiter.js";
@@ -117,6 +117,24 @@ describe("evaluateHardFilters", () => {
     const m = profile(); m.experiences[0].title = "Mechanical Engineer";
     expect(evaluateHardFilters(m, NOW).skipReasons.join()).toMatch(/not a software role/);
     expect(evaluateHardFilters(null, NOW).skipReasons).toContain("no LinkedIn profile found");
+  });
+});
+
+describe("titleGuard", () => {
+  it("flags non-engineering titles", () => {
+    for (const t of ["Operations Solutions Coordinator", "Business Technology Solutions Associate", "AI Engineer (Pre-Sales)", "Scout", "Senior Engineering Manager", "Chief Executive Officer", "IT Specialist"])
+      expect(titleGuard(t), t).toMatch(/title guard/);
+  });
+  it("keeps engineering and technical-founder titles", () => {
+    for (const t of ["Founding Eng", "Founding Engineer", "CTO and Co-founder", "Co-Founder & CTO", "Member of Technical Staff", "Software Engineer", "Founder", "Co-Founder @ Epsilab", "Head of Machine Learning"])
+      expect(titleGuard(t), t).toBeNull();
+  });
+  it("lets a CEO through only with engineering evidence", () => {
+    expect(titleGuard("Founder and CEO", false)).toMatch(/title guard/);
+    expect(titleGuard("Founder and CEO", true)).toBeNull();
+  });
+  it("caps guarded profiles at tier B", () => {
+    expect(assignTier(80, 100, ['title guard: "Scout" is not an engineering title (capped at tier B)'])).toBe("B");
   });
 });
 

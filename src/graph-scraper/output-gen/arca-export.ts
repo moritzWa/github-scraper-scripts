@@ -3,7 +3,8 @@
 import dotenv from "dotenv";
 import fs from "fs";
 import { MongoClient } from "mongodb";
-import { assignTier } from "../../config/arca-filters.js";
+import { assignTier, titleGuard } from "../../config/arca-filters.js";
+import { mobility, MOBILITY_RANK } from "../../config/mobility.js";
 import { companyConfig } from "../../config/company.js";
 import { loadDedupe, parseCsv } from "../../discovery/dedupe.js";
 
@@ -46,14 +47,28 @@ async function main() {
     if (!hf) continue;
     if (dedupe.isKnown({ name: u.name, linkedin: u.linkedinUrl })) { skip("already sourced (after LinkedIn)"); continue; }
     if (/\barca\b/i.test(hf.company ?? "")) { skip("current Arca employee"); continue; }
-    const tier = assignTier(finalScore(u), MAX, hf.flags);
+    // Title guard: non-engineering titles never reach A (a CEO-only title needs repo evidence of engineering work)
+    const sp = u.secondPass?.review;
+    const guard = titleGuard(hf.role, !!sp && sp.shipped_fullstack === "yes" && (sp.builder_signal?.score ?? 0) >= 2);
+    const flags: string[] = guard ? [...hf.flags, guard] : hf.flags;
+    const tier = assignTier(finalScore(u), MAX, flags);
     if (!tier) { skip("score below tier C"); continue; }
-    rows.push({ u, hf, tier });
-    if (hf.flags.some((f: string) => /check manually|placeholder|no current role|outdated/.test(f)))
+    const mob = mobility({
+      hireability: u.criteriaScores?.hireability, role: hf.role, company: hf.company, isFounder: hf.isFounder,
+      startYear: Number(String(hf.startDate ?? "").slice(0, 4)) || null, insights: u.currentCompanyInsights,
+    });
+    rows.push({ u, hf: { ...hf, flags }, tier, mob });
+    if (flags.some((f: string) => /check manually|placeholder|no current role|outdated/.test(f)))
       manual.push(`${u.name} (${u._id}): ${hf.flags.join("; ")}`);
   }
 
-  rows.sort((a, b) => finalScore(b.u) - finalScore(a.u));
+  // Sort by tier, then quality band (3-point bands), then mobility (most gettable first), then score.
+  const tierRank: Record<string, number> = { A: 0, B: 1, C: 2 };
+  rows.sort((a, b) =>
+    tierRank[a.tier] - tierRank[b.tier] ||
+    Math.floor(finalScore(b.u) / 3) - Math.floor(finalScore(a.u) / 3) ||
+    MOBILITY_RANK[a.mob.level as "high"] - MOBILITY_RANK[b.mob.level as "high"] ||
+    finalScore(b.u) - finalScore(a.u));
   const reasonLine = (u: any) =>
     u.secondPass?.review?.verdict
       ? `${u.secondPass.review.verdict} [2nd pass ${u.secondPass.rating1}->${u.secondPass.rating2}, ${u.secondPass.review.confidence} confidence; fullstack ${u.secondPass.review.shipped_fullstack}, agent ${u.secondPass.review.agent_product}]`
@@ -78,10 +93,10 @@ async function main() {
   for (const tier of ["A", "B", "C"]) {
     const group = rows.filter((r) => r.tier === tier);
     md.push(`\n## Tier ${tier} (${group.length})\n`);
-    for (const { u, hf } of group) {
+    for (const { u, hf, mob } of group) {
       n++;
       const flags = hf.flags.length ? " Flags: " + hf.flags.join("; ") + "." : "";
-      md.push(`${n}. [${u.name}](${u.linkedinUrl}), ${hf.role} @ ${hf.company}, ${hf.schoolLabel ?? hf.school} ${yy(hf.gradYear)}, ${hf.region} (score ${finalScore(u)}/${MAX}).${flags} ${reasonLine(u)}`);
+      md.push(`${n}. [${u.name}](${u.linkedinUrl}), ${hf.role} @ ${hf.company}, ${hf.schoolLabel ?? hf.school} ${yy(hf.gradYear)}, ${hf.region} (score ${finalScore(u)}/${MAX}; mobility ${mob.level}: ${mob.note}).${flags} ${reasonLine(u)}`);
     }
   }
   md.push("\n## Skipped, by reason\n", ...Object.entries(skips).sort((a, b) => b[1] - a[1]).map(([r, c]) => `- ${c}: ${r}`));
@@ -90,13 +105,27 @@ async function main() {
   fs.mkdirSync(OUT.includes("/") ? OUT.slice(0, OUT.lastIndexOf("/")) : ".", { recursive: true });
   fs.writeFileSync(OUT + ".md", md.join("\n") + "\n");
 
-  const header = ["name", "github_url", "linkedin_url", "school", "grad_year", "est_yoe", "location", "role", "company", "start_date", "tier", "reason", "github_signal"];
+  const header = ["name", "github_url", "linkedin_url", "school", "grad_year", "est_yoe", "location", "role", "company", "start_date", "tier", "mobility", "mobility_note", "reason", "github_signal"];
   const csv = [header.join(",")].concat(
-    rows.map(({ u, hf, tier }) =>
-      [u.name, "https://github.com/" + u._id, u.linkedinUrl, hf.school, hf.gradYear, hf.yoe, hf.region, hf.role, hf.company, hf.startDate, tier, reasonLine(u) + (hf.flags.length ? " | Flags: " + hf.flags.join("; ") : ""), ghSignal(u)].map(csvCell).join(",")
+    rows.map(({ u, hf, tier, mob }) =>
+      [u.name, "https://github.com/" + u._id, u.linkedinUrl, hf.school, hf.gradYear, hf.yoe, hf.region, hf.role, hf.company, hf.startDate, tier, mob.level, mob.note, reasonLine(u) + (hf.flags.length ? " | Flags: " + hf.flags.join("; ") : ""), ghSignal(u)].map(csvCell).join(",")
     )
   );
   fs.writeFileSync(OUT + ".csv", csv.join("\n") + "\n");
+
+  // NYC-only cut of A/B
+  const nyc = rows.filter((r) => ["A", "B"].includes(r.tier) && r.hf.region === "NYC");
+  const nycHeader = ["tier", "name", "linkedin_url", "role", "company", "school", "grad_year", "mobility", "reason"];
+  fs.writeFileSync(
+    OUT + "-nyc.csv",
+    [nycHeader.join(",")].concat(nyc.map(({ u, hf, tier, mob }) => [tier, u.name, u.linkedinUrl, hf.role, hf.company, hf.school, hf.gradYear, `${mob.level} (${mob.note})`, reasonLine(u).replace(/ \[2nd pass[^\]]*\]/, "")].map(csvCell).join(","))).join("\n") + "\n"
+  );
+  fs.writeFileSync(
+    OUT + "-nyc.md",
+    "# Arca founding engineer: NYC tier A/B\n\n" +
+      nyc.map(({ u, hf, tier, mob }, i) => `${i + 1}. [${u.name}](${u.linkedinUrl}), ${hf.role ?? "?"} @ ${hf.company ?? "?"}, ${hf.school ?? "school n/a"} ${yy(hf.gradYear)}. Tier ${tier}, mobility ${mob.level} (${mob.note}). ${reasonLine(u).replace(/ \[2nd pass[^\]]*\]/, "")}`).join("\n") + "\n"
+  );
+  console.log(`NYC A/B: ${nyc.length}`);
 
   // --compare <previous export csv>: who is new, who moved
   const cmpIdx = process.argv.indexOf("--compare");
