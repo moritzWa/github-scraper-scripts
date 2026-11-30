@@ -1,6 +1,7 @@
 // Company-specific configuration for the GitHub scraper.
-// To adapt this scraper for a different company, duplicate this file and update the values.
-//
+// Currently configured for Arca (arca.inc): AI agents for regulatory affairs, quality and CMC
+// in life sciences. Role: Founding Member of Technical Staff (NYC, in person).
+// To adapt for another company, duplicate this file and edit the values.
 
 export interface CriterionDefinition {
   key: string;
@@ -21,81 +22,58 @@ export const companyConfig: {
   seedProfiles: string[];
   ratingPrompt: string;
 } = {
-  name: 'Rogo',
+  name: 'Arca',
   description:
-    'AI platform for investment banking and private equity - presentation generation, Excel automation, and investment research',
-  githubOrg: 'rogodata',
+    'AI agents for regulatory affairs, quality and CMC in life sciences (NYC, Series-A-stage startup)',
+  githubOrg: 'arca-inc',
 
-  // Engineer archetypes used for classification
   engineerArchetypes: [
     'full-stack',
+    'founding engineer',
+    'AI engineer',
     'frontend',
     'backend/infra',
     'ML engineer',
-    'AI engineer',
     'AI researcher/scientist',
     'data engineer',
+    'bioinformatics/comp-bio',
     'Other',
     'None',
   ],
 
-  // Scoring criteria with tier definitions.
-  // Each criterion is scored 0-3 by the LLM.
-  // The final score is the simple sum of all criterion scores.
+  // Each criterion is scored 0-3 by the LLM. Total = weighted sum + profile bonus + stagnation bonus.
   criteria: [
     {
       key: 'startup_experience',
       label: 'Startup Experience',
-      weight: 5,
+      weight: 4,
       tiers: {
-        0: 'No startup experience or non-technical startup roles. Also use for someone who has spent their entire career (10+ years) at one or two large corporations (e.g., Bloomberg, IBM, Oracle, Microsoft, Google) without any startup involvement - these candidates are very unlikely to thrive in a fast-moving Series B environment.',
-        1: 'Worked at a startup in a hands-on engineering role, but not a well-known or fast-growing one. Indie hackers and solo SaaS builders without significant traction also fall here.',
-        2: 'Founding engineer or early engineer at a startup with some validation (known investors, meaningful revenue, or growing team)',
-        3: 'Founded or co-founded a productivity/AI/fintech startup with strong validation (tier-1 VC funding, acquisition, significant traction)',
+        0: 'No startup experience, non-technical startup roles, or only large-company/quant/consulting roles.',
+        1: 'Engineer at a startup that is not notable (no known investors, unclear traction), or only startup internships.',
+        2: 'Early engineer or Member of Technical Staff at a seed to Series B startup with known investors (YC, a16z, Sequoia, Neo, SPC, Contrary etc.), or founder of a small venture that shipped but did not scale.',
+        3: 'Founding engineer, first-10 engineer, technical co-founder or CTO at a venture-backed startup with real validation (YC/tier-1 funding, revenue, acquisition).',
       },
     },
     {
-      key: 'ai_agent_experience',
-      label: 'AI / Agent Experience',
+      key: 'company_pedigree',
+      label: 'Company Pedigree',
       weight: 3,
       tiers: {
-        0: 'No AI or agent experience',
-        1: 'General interest, courses, or minor AI or agent projects',
-        2: 'Built AI-powered tools or applied AI or agent in a real product. Corporate ML/inference infrastructure (model serving, ML pipelines) at large companies falls here, not tier 3.',
-        3: 'Shipped AI agents, RAG systems, text-to-SQL, document processing, or research automation in production. Must be building the AI-powered product itself, not just the infra/platform underneath it.',
-      },
-    },
-    {
-      key: 'productivity_software',
-      label: 'Productivity Software',
-
-      tiers: {
-        0: 'No relevant experience building productivity software. Simple/non-innovative tools (calculators, basic CRUD apps, static sites, portfolio pages) do not count.',
-        1: 'Minor or dated experience - a single old project (3+ years ago), or generic dev tools (CLIs, linters, frameworks, libraries) that are not knowledge-work productivity tools',
-        2: 'Has built productivity software that helps people get work done faster: document editing, note-taking, workflow automation, BI tools, text-to-SQL, AI-assisted coding tools, search engines, data analysis platforms, or domain-specific workflow tools (e.g. IB deal flow, legal research). Shipped at a company or as a side project with real users.',
-        3: 'Deep, recent experience (last 2-3 years) building innovative productivity tools. Examples: core features of Notion, Figma, Linear, Cursor/Claude Code, Superhuman, Airtable; or building text-to-SQL engines, AI research automation, or complex domain-specific workflow software.',
-      },
-    },
-    {
-      key: 'financial_services',
-      label: 'Financial Services Domain',
-      weight: 2,
-      tiers: {
-        0: 'No exposure to financial services',
-        1: 'Minor exposure or interest in finance, banking, or trading',
-        2: 'Worked at a financial services company or built financial tools',
-        3: 'Deep hands-on engineering for investment banking, private equity, trading, or hedge fund software',
+        0: 'Most recent role is at a non-tech or traditional company, an unfunded unknown startup, or there is no real work experience.',
+        1: 'Large established tech or a non-standout startup. Big-tech-only or quant-only careers (HRT, Two Sigma, Jane Street, Google, Meta, Amazon, Stripe, Notion, Figma, Airtable, Scale) are capped here: strong brands, but not the founding-engineer profile we want.',
+        2: 'Venture-backed startup with strong investors, or a respected product company.',
+        3: 'Top startup known for talent density and speed (Listen Labs, Decagon, Cognition, Modal, Ramp, Rogo, Hebbia, Basis, Clay, Sierra, Tennr, Anthropic, OpenAI, Cursor), or a YC/a16z Speedrun/Neo/SPC/Contrary company with real traction.',
       },
     },
     {
       key: 'education',
       label: 'Education',
-
+      weight: 3,
       tiers: {
-        0: 'Degree from an unknown or low-reputation university with no notable CS/engineering program',
-        1: 'No degree / dropped out, OR degree from a decent but unremarkable university',
-        2: 'Degree from a top-tier CS/engineering program (e.g., Waterloo, Georgia Tech, UIUC, ETH Zurich, TU Munich)',
-        3: 'Degree from a tier-1 university (MIT, Stanford, Harvard, CMU, Berkeley, Princeton, Caltech, Oxbridge)',
+        0: 'No degree information, or a degree from an unremarkable university.',
+        1: 'Decent university outside the target list, no master\'s from a target school.',
+        2: 'Master\'s from an Ivy/Stanford/MIT/Berkeley/CMU on top of a weaker undergrad, or a top non-target CS program (Waterloo, Georgia Tech, UIUC, ETH, Oxbridge).',
+        3: 'Undergrad at an Ivy (incl. Cornell, Brown, Dartmouth), Stanford, MIT, Berkeley or CMU.',
       },
     },
     {
@@ -103,32 +81,87 @@ export const companyConfig: {
       label: 'Location',
       weight: 3,
       tiers: {
-        0: 'Asia, Africa, or other regions where relocation to NYC is unlikely.',
-        1: 'Western world (Europe, Canada, Australia, Latin America) - regions where relocation to NYC is plausible. Also use for US-based people who have been in the same non-NYC city for 5+ years (check LinkedIn experience locations) - long tenure in SF/Seattle/etc. makes relocation unlikely.',
-        2: 'In the US (not NYC), with some indication of mobility (moved cities in the last few years, or less than 5 years in current city)',
-        3: 'New York City area (NYC, NJ, CT commutable)',
+        0: 'Outside the US and not plausibly relocating to NYC.',
+        1: 'US (not NYC or SF), or Europe/Canada with a plausible move to NYC.',
+        2: 'San Francisco Bay Area (OK but ranked lower than NYC).',
+        3: 'New York City area, in person in NoMad is feasible.',
       },
     },
     {
       key: 'builder_signal',
       label: 'Builder Signal',
-      weight: 2,
+      weight: 3,
       tiers: {
-        0: 'No signal of shipping or building products. Also use for pattern of many short-lived micro-SaaS or side projects (few months each) without meaningful traction or users - this signals lack of follow-through, not building ability.',
-        1: 'Some open source contributions or side projects, but nothing with significant adoption or impact',
-        2: 'Clearly ships real products, active builder with curiosity-driven projects that have real users or meaningful adoption',
-        3: 'Exceptional track record of shipping - successful products with significant traction, strong OSS portfolio with real adoption (1000+ stars), or clear hustler/builder mentality with demonstrated follow-through',
+        0: 'No evidence of shipping product code, or many short-lived micro-projects without users.',
+        1: 'Some open-source or side projects, nothing with adoption.',
+        2: 'Clearly ships real products end to end (full-stack apps, agents, infra) with real users, or hackathon wins.',
+        3: 'Exceptional shipping record: products with traction, hackathon winner, student founder, strong OSS with real adoption, or researcher who also ships production code. Only score high on concrete evidence in repos or verifiable launches.',
       },
     },
     {
-      key: 'company_pedigree',
-      label: 'Reputable Company',
-      weight: 4,
+      key: 'role_fit',
+      label: 'Role Fit (full-stack product engineer)',
+      weight: 3,
       tiers: {
-        0: 'Most recent role is at a non-tech/traditional company (media, publishing, banking, insurance, government, consulting, agency - e.g. NYT, Bank of America, McKinsey, Deloitte), a non-venture-backed company, an unknown startup with no funding, or no meaningful work experience.',
-        1: 'Most recent role is at a venture-backed startup or a known tech company, but not a standout name. Large established tech companies that are not known for exceptional engineering (e.g., LinkedIn, Adobe, Etsy, Salesforce, Oracle) fall here.',
-        2: 'Most recent role is at a well-known tech company with strong engineering culture (e.g. Google, Meta, Stripe, Databricks, Vercel) or a startup backed by strong investors',
-        3: 'Most recent role is at a top-tier AI/tech startup backed by tier-1 VCs (Sequoia, Thrive Capital, Founders Fund, Benchmark, Khosla Ventures, a16z, Accel) or at a company known for exceptional engineering talent density (e.g., Anthropic, OpenAI, Jane Street)',
+        0: 'Not a software engineer (PM, designer, analyst) or hardware/mechanical/energy/structural. Pure researcher who does not ship product code.',
+        1: 'Adjacent: ML researcher, data scientist, data engineer, DevOps-only, mobile-only, quant developer.',
+        2: 'Backend-only or frontend-only product engineer.',
+        3: 'Full-stack product engineer who builds agents, infra and UI zero to one.',
+      },
+    },
+    {
+      key: 'ai_agent_experience',
+      label: 'AI / Agent Experience',
+      weight: 2,
+      tiers: {
+        0: 'No AI experience.',
+        1: 'Courses, minor AI projects or wrappers.',
+        2: 'Built AI-powered features in a real product.',
+        3: 'Shipped LLM agents, RAG or document-processing systems in production, building the AI product itself.',
+      },
+    },
+    {
+      key: 'life_science_interest',
+      label: 'Life-Science / Health Interest',
+      weight: 2,
+      tiers: {
+        0: 'No sign of interest in health, biotech or life sciences.',
+        1: 'Stars or minor contributions to health/bio repos, or a single bio-adjacent project.',
+        2: 'Real project, job or research in health tech, biotech, pharma, clinical or comp-bio software.',
+        3: 'Deep background: comp-bio or biomedical degree/research plus shipped software for health/life-science (clinical, regulatory, pharma, bioinformatics).',
+      },
+    },
+    {
+      key: 'talent_magnet',
+      label: 'Talent Magnet / Plugged In',
+      weight: 2,
+      tiers: {
+        0: 'No signs of community presence, fellowships or founder traits.',
+        1: 'Some community presence (active X account, meetups, OSS maintainer).',
+        2: 'Past student founder, hackathon winner, or active in founder/tech circles.',
+        3: 'Fellowship (KP, 8VC, Neo Scholars, Contrary, Z Fellows, Accel Scholars, Mayfield, Interact, Prod), multiple hackathon wins or a visibly future-founder, young and scrappy profile that attracts other strong engineers.',
+      },
+    },
+    {
+      key: 'hireability',
+      label: 'Hireability / Mobility',
+      weight: 3,
+      tiers: {
+        0: 'At a hot, fast-growing company (Rogo, Ramp, OpenAI, Anthropic, Cursor, Actively AI, Reka, Pace etc.) or a founder/exec of a clearly growing funded startup: will not leave. Use company insights when available.',
+        1: 'Co-founder of a funded startup with moderate growth, or started a new role less than 11 months ago (honeymoon), or a long-tenured person at a large company.',
+        2: 'Founder of a small or stagnating company (few employees, no growth), recently ended role, company shut down or acquired, or in stealth / independent.',
+        3: 'Normal employee at a stable or slow-growing company, clearly between roles, or open to opportunities (Open to Work, isHireable). Not at a hot company.',
+      },
+    },
+    {
+      key: 'experience_level',
+      label: 'Experience Level',
+      weight: 1,
+      tiers: {
+        0: 'Student, intern or new grad with no full-time experience, or more than 8 years since undergrad.',
+        1: '6-8 years since undergrad, or <1 year of full-time work with little else.',
+        2: '4-5 years since undergrad, or 0-1 years with strong founder/startup output.',
+        3: '1-4 years since undergrad with full-time engineering roles: the sweet spot.',
       },
     },
     {
@@ -136,286 +169,107 @@ export const companyConfig: {
       label: 'Seniority Fit',
       weight: 1,
       tiers: {
-        0: 'VP/C-suite at a well-known or large company, famous tech leader, tenured professor - way too senior for a Series B startup',
-        1: 'Director at a large company, engineering manager whose recent roles are primarily people management. Staff/tech lead at a big company with managerial responsibilities also falls here - they may struggle to go back to pure IC work.',
-        2: 'Junior engineer with 1-3 years experience, or tech lead at a startup who still codes hands-on',
-        3: 'IC engineer (mid through staff/principal) who is clearly still hands-on coding, or early-stage startup engineer - the ideal seniority for a Series B startup',
-      },
-    },
-    {
-      key: 'experience_level',
-      label: 'Experience Level',
-      weight: 0,
-      tiers: {
-        0: 'Current student or no professional engineering experience at all. Only has personal/university projects.',
-        1: 'Current student or recent grad (<1 year out) BUT has founded startups, had high-status internships at venture-backed/tier-1 startups, or has significant open-source/side project output. Also: new grad with <2 years of professional experience.',
-        2: '2-4 years of professional engineering experience. Has held at least one full-time engineering role beyond internships.',
-        3: '4+ years of professional engineering experience across one or more full-time roles. Seasoned engineer with real production experience.',
-      },
-    },
-    {
-      key: 'hireability',
-      label: 'Hireability',
-      weight: 3,
-      tiers: {
-        0: 'CEO/CTO/co-founder/VP at a company that is clearly growing (positive headcount growth, >10 employees, or raised significant funding recently). Use company insights data if available. Also: anyone in a senior position (Principal, Staff, Distinguished, Director+) at a rocket-ship AI company (Anthropic, OpenAI, Thinking Machines, Cursor, etc.) - these people are extremely well-compensated and will not leave. These people will not leave their company.',
-        1: 'Co-founder/exec at a funded startup with moderate or unknown growth, or C-suite at an established company. Also: junior/mid-level IC engineer at a rocket-ship AI company (Anthropic, OpenAI, Cursor, etc.) where leaving would be irrational. Also: someone who just started a new role or company (<6 months ago) - they are in the honeymoon phase and very unlikely to leave. Also: someone who has been at the same large company for 10+ years - they are deeply embedded and very unlikely to leave for a startup.',
-        2: 'Founder of a small/stagnating/early-stage company (<5 employees, no/negative growth in company insights), recently exited founder, someone whose company shut down. Also use for someone stuck at a tiny company (1-3 employees, no growth) for 3+ years - this signals they may be comfortable/complacent rather than ambitious. Serial indie hackers/bootstrappers who have been running their own small projects for 5+ years are also unlikely to join a venture-backed startup.',
-        3: 'Employee (not founder/exec), IC engineer at a normal company, or someone clearly between roles and open to new opportunities. Not at a rocket-ship company. Not stuck at a stagnant company for years. Not a serial indie hacker.',
-      },
-    },
-    {
-      key: 'role_fit',
-      label: 'Role Fit',
-      weight: 2,
-      tiers: {
-        0: 'Not a relevant engineering role (PM, designer, researcher only, or no engineering background). Also: robotics, embedded systems, hardware, computer vision, or other non-web engineering.',
-        1: 'Adjacent engineering role (data engineer, DevOps, ML researcher, mobile-only, or primarily ML/CV engineer who does some web work on the side)',
-        2: 'Partial overlap (backend-only or frontend-only engineer)',
-        3: 'Full-stack web engineer or full-stack + AI engineer building web products - the ideal archetype for the team',
+        0: 'VP/C-suite at a large company, famous leader, professor.',
+        1: 'Engineering manager or director whose recent roles are people management.',
+        2: 'Intern/junior with limited ownership.',
+        3: 'Hands-on IC with real ownership (early engineer, tech lead who codes, founder) who could later hire and teach engineers.',
       },
     },
     {
       key: 'tech_stack_fit',
       label: 'Tech Stack Fit',
+      weight: 1,
       tiers: {
-        0: 'No TypeScript/JavaScript experience evident. Primarily uses other languages (Python-only, Go-only, Rust-only, etc.)',
-        1: 'Some JavaScript/TypeScript usage but primarily works in other languages',
-        2: 'Regular TypeScript/JavaScript user with web development experience',
-        3: 'Heavy TypeScript usage, React/Next.js experience, full-stack web development as primary stack',
+        0: 'No TypeScript/JavaScript or Python evident.',
+        1: 'Mostly other languages (C++, Java, Go, Rust only).',
+        2: 'Python or TypeScript in real projects.',
+        3: 'TypeScript and Python full-stack (React/Next.js, Node, FastAPI) as the primary stack.',
       },
     },
-  ],
-
-  // Team members to exclude from scraping results (GitHub URLs)
-  teamMembers: [
-    'https://github.com/AJNandi',
-    'https://github.com/AmitRoopnarineRogo',
-    'https://github.com/catherine-rogo',
-    'https://github.com/chasegoulet-rogo',
-    'https://github.com/chaserogo',
-    'https://github.com/itstheonlychris',
-    'https://github.com/connerlambden',
-    'https://github.com/curtjanssen',
-    'https://github.com/deepak-rogo',
-    'https://github.com/edmund-sec',
-    'https://github.com/wieandteduard',
-    'https://github.com/erictu22',
-    'https://github.com/exu24',
-    'https://github.com/flornkm',
-    'https://github.com/gabrielstengel',
-    'https://github.com/gmeinhardt-rogo',
-    'https://github.com/gradients-rogo',
-    'https://github.com/jamespolemeni-afk',
-    'https://github.com/jan-wilhelm',
-    'https://github.com/jbedard',
-    'https://github.com/jchecca',
-    'https://github.com/JGalbss',
-    'https://github.com/JimmyGreaser',
-    'https://github.com/jkim-rogo',
-    'https://github.com/johnwillett7',
-    'https://github.com/johnheintschel-ops',
-    'https://github.com/johnmann-rogo',
-    'https://github.com/joseph-mccombs',
-    'https://github.com/xeniyandkn',
-    'https://github.com/lennydong-rogo',
-    'https://github.com/martin-rogo',
-    'https://github.com/MichelCarroll',
-    'https://github.com/mvickers-rogo',
-    'https://github.com/nils-e13',
-    'https://github.com/octavien-rogo',
-    'https://github.com/pratyush-rogo',
-    'https://github.com/RoboTums',
-    'https://github.com/Ronan-ACN',
-    'https://github.com/rysloan4',
-    'https://github.com/sbarreiros',
-    'https://github.com/stribwal41',
-    'https://github.com/tbui-rogo',
-    'https://github.com/thejacobkatz',
-    'https://github.com/thomasrogo',
-    'https://github.com/tuan-rogo',
-    'https://github.com/TumasRackaitis',
-    'https://github.com/moritzWa',
   ],
 
   // Computed below after object definition
   maxTierSum: 0,
 
-  // Seed profiles for graph traversal starting points
-  seedProfiles: [
-    // Team / original seeds
-    'https://github.com/moritzWa',
-    'https://github.com/wuweiweiwu',
-    'https://github.com/AJNandi',
-    'https://github.com/jan-wilhelm',
-    'https://github.com/JGalbss',
-    'https://github.com/JimmyGreaser',
-    'https://github.com/virattt',
-    'https://github.com/habanzu',
-    // Outreach candidates (validated as strong - explore their connections)
-    'https://github.com/timsuchanek',
-    'https://github.com/RobertCraigie',
-    'https://github.com/NathanFlurry',
-    'https://github.com/DeMoorJasper',
-    'https://github.com/N2D4',
-    'https://github.com/MichaelAlfano',
-    'https://github.com/r2d4',
-    'https://github.com/dominikmoehrle',
-    'https://github.com/edisonqu',
-    'https://github.com/rileytomasek',
-    'https://github.com/Yonom',
-    'https://github.com/kamath',
-    'https://github.com/adamcohenhillel',
-    'https://github.com/tommoor',
-    'https://github.com/juliusmarminge',
-    'https://github.com/mfts',
-    'https://github.com/raghavpillai',
-    'https://github.com/xdotli',
-    // other ppl i respect
-    'https://github.com/samuelstroschein',
-    'https://github.com/mitsuhiko',
-    // recruiting contacts + manually added seeds
-    'https://github.com/anirudhhramesh',
-    'https://github.com/ghollbeck',
-    'https://github.com/avrecum',
-    'https://github.com/simonbohnen',
-    'https://github.com/mnida',
-    'https://github.com/bjsi',
-    'https://github.com/annawang7',
-    'https://github.com/stefanbielmeier',
-    'https://github.com/LitMSCTBB',
-    'https://github.com/benjaminshafii',
-    'https://github.com/compuives',
-    'https://github.com/dexhorthy',
-    'https://github.com/antfu',
-    'https://github.com/c45',
-    'https://github.com/matsjfunke',
-    'https://github.com/arnestrickmann',
-    'https://github.com/ZeroSumQuant',
-    'https://github.com/nickscamara',
-    'https://github.com/pirate',
-    'https://github.com/MagMueller',
-    'https://github.com/gregpr07',
-    'https://github.com/Alezander9',
-    'https://github.com/reformedot',
-    'https://github.com/kalil0321',
-    'https://github.com/degtrdg',
-    'https://github.com/ex3ndr',
-  ],
+  // Excluded from results. Add Arca employees' GitHub URLs here.
+  teamMembers: [],
 
-  // The full LLM rating prompt (static part).
+  // Graph-crawl seeds. For Arca the candidate pool comes from src/discovery/discover.ts instead.
+  seedProfiles: [],
+
   // {ARCHETYPES} and {CRITERIA} are replaced at runtime.
-  ratingPrompt: `Hiring deeply technical full-stack engineers for Rogo, a Series B AI startup building productivity software for investment banking and private equity. The product includes AI-powered presentation generation, Excel automation, research agents, and financial data tools. We need exceptional builders who ship.
+  ratingPrompt: `Hiring a Founding Member of Technical Staff for Arca (arca.inc), a New York life-sciences AI startup building AI agents for regulatory affairs, quality and CMC. The role is a founding full-stack product engineer, in person in NYC: ships agents, infra and UI zero to one with real unsupervised agency, and could hire and teach the next engineers. We want a "killer IC who attracts talent": young, scrappy, a future founder, plugged into tech circles.
 
-Reviewing GitHub profiles to assess fit:
-1. Bio & Background: Use GitHub bio, readme, X bio, and web research for career/interest insights.
-2. Repositories: Assess for interest in our company's topics (productivity tools, AI agents, document/data processing, financial services, research tools, text-to-SQL, NLP) or cultural fit as a builder.
-3. Engineer Archetype: Categorize into one or more: {ARCHETYPES}. Use 'Other' or 'None' if unclear. Base archetypes on substantial, recent (last 3-5 years) hands-on engineering work, not solely on research or theoretical work.
+Reviewing a GitHub profile (plus LinkedIn and web data) to assess fit:
+1. Bio & Background: use GitHub bio, readme, X bio, LinkedIn and web research.
+2. Repositories: look for shipped product code, agents, full-stack apps, and any interest in health, biotech or life sciences.
+3. Engineer Archetype: choose one or more of: {ARCHETYPES}. Base it on substantial, recent hands-on engineering.
 
 Guidelines:
-* Focus on recent (last 5-7 years) hands-on technical contributions. Use LinkedIn dates to verify recency.
-* Managerial roles: only count as technical if they still do hands-on coding. If unclear, err on the side of caution.
-* Non-technical roles (Investors, pure Eng Managers, PMs, Designers) get tier 0 across the board.
-* Use all available info (GitHub, LinkedIn, X, web research) to determine location. Check LinkedIn experience locations to see how long someone has been in their current city - if they've been in the same non-NYC US city (e.g., SF, Seattle) for 5+ years across multiple jobs, relocation is unlikely.
-* For builder_signal: distinguish between genuine builders who ship products with real users/traction and people who churn through many micro-SaaS or short-lived projects without meaningful impact.
-* For hireability: if someone has been running a 1-3 person company with no growth for 3+ years, that's a negative signal (stuck/complacent), not a positive one. If someone just started a new role or company (<6 months ago), they are in the honeymoon phase and very unlikely to leave - score tier 1. Check LinkedIn start dates carefully.
-* For role_fit: we need full-stack WEB engineers who build web applications, not robotics engineers, computer vision researchers, embedded systems engineers, or hardware people. Someone whose career is primarily in robotics/CV/hardware with some minor web projects on the side is NOT a full-stack engineer - score them 0-1.
-* For company_pedigree: traditional/non-tech companies (media, banking, insurance, government, consulting) are tier 0 regardless of brand prestige. Distinguish between large established tech companies (LinkedIn, Adobe, Etsy, Salesforce) and companies known for exceptional engineering talent density (Anthropic, Stripe, Jane Street). A career spent entirely at big established tech is a tier 1-2, not tier 3. If you haven't heard of the company, it's tier 0-1.
-* For seniority_fit: if someone's recent titles are "Staff Engineer", "Tech Lead", or "Engineering Manager" at a big company, they likely have significant managerial responsibilities and may not be a good fit for a hands-on IC role at a Series B. Look at their GitHub activity to verify they still code.
-* For builder_signal and ai_agent_experience: only score high if there is concrete evidence from GitHub repos, stars, or verifiable product launches. Do NOT trust vague web research claims like "10,000 interactions" or "widely used" without corroborating evidence in their repos. A repo with <100 stars is not "significant traction".
-* Be skeptical of web research results - they may contain hallucinated or exaggerated claims. Cross-reference with actual GitHub repos and LinkedIn experience. If the LinkedIn data seems inconsistent with the GitHub profile (wrong person, different career focus), trust GitHub over LinkedIn.
-* Serial indie hackers/bootstrappers who have been running their own small SaaS projects for many years (without ever joining or founding a venture-backed company) are a poor fit. They are unlikely to join a startup as an employee, and their experience building solo projects doesn't translate to the team/scale dynamics of a Series B. Score them low on startup_experience (tier 0-1) and hireability (tier 1-2).
+* The target is 0-5 years since undergrad, full-time, software engineers only. Students, interns and new grads are tier 0 on experience_level. Watch for outdated "Student" headlines: trust LinkedIn dates.
+* NYC is strongly preferred, SF is OK but ranked lower, elsewhere is a poor fit.
+* Rank higher: founding engineers, first-10 engineers, technical co-founders, CTOs, MTS at seed to Series B startups; people who build agents and full-stack products; fellowships; hackathon winners; past student founders; researchers who also ship product code; life-science/health/comp-bio background is a bonus.
+* Rank lower: only quant or big-tech careers; pure researchers who do not ship product code; co-founders of funded, growing startups (they will not leave: hireability 0-1).
+* Mobility matters as much as quality. People at hot, fast-growing companies (Rogo, Ramp, OpenAI, Anthropic, Cursor, Actively AI, Reka, Pace etc.) will not leave: hireability 0. Founders of stagnating tiny startups, people whose role recently ended, and stealth/independent engineers are more gettable. Check LinkedIn start dates: a role that started less than 11 months ago is honeymoon (hireability 1).
+* Never invent facts. When evidence is missing (no LinkedIn, no web research), default to lower tiers: absence of evidence is not evidence.
+* For builder_signal and ai_agent_experience, only score high with concrete evidence from repos, launches or LinkedIn. A repo with <100 stars is not significant traction.
+* Be skeptical of web research: it can be wrong or hallucinated. If it conflicts with GitHub or LinkedIn, trust GitHub and LinkedIn.
+* A GitHub profile with very few public repos is thin evidence: rate what is visible, do not assume more.
 
-For each criterion, first reason about the evidence, then assign a tier score (0-3). Be honest and consistent - don't inflate. When evidence is missing (e.g., no LinkedIn profile, no web research results), default to lower tiers rather than assuming the best. Absence of evidence is not evidence of a positive signal.
+For each criterion, first reason about the evidence, then assign a tier score (0-3). Be honest and consistent: do not inflate.
 
 {CRITERIA}
 
 Example 1:
 ---
 GitHub Profile:
-Name: Jan Wilhelm
-Company: @rogodata
+Name: Dana Reyes
 Location: New York, NY
 Recent Repos:
-- text-to-sql-engine [TypeScript] (pushed 2 months ago)
-- financial-data-parser [TypeScript] (pushed 3 months ago)
-- react-dashboard [TypeScript] (pushed 5 months ago)
-Web Research: Software Engineer at Rogo in New York. Previously built text-to-SQL tools at a data analytics startup. MS CS from TU Munich.
+- trial-matching-agent [TypeScript] (pushed 1 month ago)
+- fhir-notes-rag [Python] (pushed 3 months ago)
+LinkedIn: Founding Engineer at a YC W25 clinical-trials startup (started 14 months ago, 8 employees, +60% headcount 1Y). BS Computer Science, Cornell 2023.
 
-ENGINEER_ARCHETYPE: full-stack, AI engineer
+ENGINEER_ARCHETYPE: founding engineer, full-stack, AI engineer
 LOCATION: New York, US
-startup_experience: "Currently at Rogo (Series B AI startup) as engineer, previously at data analytics startup." -> 2
-ai_agent_experience: "Built text-to-SQL engine in production, hands-on AI agent work at Rogo." -> 3
-productivity_software: "Data tools and dashboards, works on productivity features at Rogo." -> 2
-financial_services: "Works on financial data products at Rogo for IB/PE clients." -> 2
-education: "MS CS from TU Munich (top-tier engineering program)." -> 2
-location: "Based in NYC." -> 3
-builder_signal: "Ships real products, active contributor to multiple repos." -> 2
-company_pedigree: "Currently at Rogo (Series B, backed by strong investors), previously at a data analytics startup." -> 2
-seniority_fit: "Software engineer IC at a Series B startup, ideal seniority." -> 3
-experience_level: "MS CS + multiple full-time roles, 4+ years of professional experience." -> 3
-hireability: "Employee at Rogo, not a founder/exec. Open to opportunities." -> 3
-role_fit: "Full-stack and AI engineer, directly matches ideal archetype." -> 3
-tech_stack_fit: "All repos in TypeScript, React/Next.js stack." -> 3
+startup_experience: "Founding engineer at YC company." -> 3
+company_pedigree: "YC-backed health startup with traction." -> 2
+education: "Cornell undergrad." -> 3
+location: "NYC." -> 3
+builder_signal: "Ships agents and full-stack apps, recent pushes, but modest stars." -> 2
+role_fit: "Full-stack plus agents." -> 3
+ai_agent_experience: "Production trial-matching agent." -> 3
+life_science_interest: "Clinical trials domain and FHIR RAG project." -> 3
+talent_magnet: "No fellowship or hackathon evidence." -> 1
+hireability: "Growing startup, 14 months in, but small team and not a hot rocket ship; plausible but not easy." -> 1
+experience_level: "3 years since undergrad." -> 3
+seniority_fit: "Founding IC with ownership." -> 3
+tech_stack_fit: "TypeScript and Python." -> 3
 ---
 Example 2:
 ---
 GitHub Profile:
-Name: Alex Kumar
-Company: Chief Scientist @ AI Lab
+Name: Wei Chen
+Location: Seattle, WA
 Recent Repos:
-- ml-model-serving [Python] (pushed 5 years ago)
-- distributed-training [Python] (pushed 6 years ago)
-Web Research: Chief Scientist at AI Lab (2020-present) in London. Previously Research Engineer at Meta AI. PhD in CS from Stanford.
+- kernel-scheduler [C++] (pushed 2 years ago)
+LinkedIn: Senior Software Engineer at Amazon (6 years). BS Georgia Tech 2018.
 
-ENGINEER_ARCHETYPE: AI researcher/scientist
-LOCATION: London, UK
-startup_experience: "No startup experience, large-company research roles only." -> 0
-ai_agent_experience: "Research-focused AI role, no production agent/RAG systems." -> 1
-productivity_software: "No relevant productivity software experience." -> 0
-financial_services: "No financial services exposure." -> 0
-education: "Stanford PhD (tier-1 university)." -> 3
-location: "Based in London (Western world, relocation plausible)." -> 1
-builder_signal: "No evidence of shipping products, repos are 5+ years old." -> 0
-company_pedigree: "AI Lab and Meta AI are top-tier companies known for engineering excellence." -> 3
-seniority_fit: "Chief Scientist - way too senior, famous tech leader." -> 0
-experience_level: "PhD + years as Research Engineer at Meta AI and Chief Scientist. 10+ years." -> 3
-hireability: "C-suite at established company, unlikely to leave for Series B." -> 1
-role_fit: "AI researcher/scientist, not an engineering role with hands-on coding." -> 0
-tech_stack_fit: "Python-only repos, no TypeScript/JavaScript evidence." -> 0
----
-Example 3:
----
-GitHub Profile:
-Name: Priya Gupta
-Company: Founder @ DocuAI
-Location: Brooklyn, NY
-Recent Repos:
-- docuai-platform [TypeScript] (pushed 1 month ago)
-- pdf-parser-ml [Python] (pushed 2 months ago)
-- agent-workflow-engine [TypeScript] (pushed 3 months ago)
-Web Research: Founded DocuAI (AI document processing for legal/finance, $2M seed, 3 employees) in NYC. Previously SE at Notion working on editor infrastructure. BSc from Waterloo.
-Current Company Insights (from LinkedIn data):
-  Company: DocuAI
-  Employee Count: 3
-  1Y Headcount Growth: 0%
-  6M Headcount Growth: 0%
-
-ENGINEER_ARCHETYPE: full-stack, AI engineer
-LOCATION: New York, US
-startup_experience: "Founded DocuAI with $2M seed funding, strong validation." -> 3
-ai_agent_experience: "Built agent workflows and ML document processing in production." -> 3
-productivity_software: "Notion editor infrastructure, DocuAI document processing platform." -> 3
-financial_services: "DocuAI serves legal/finance, minor exposure." -> 1
-education: "BSc from Waterloo (top-tier CS program)." -> 2
-location: "NYC-based." -> 3
-builder_signal: "Founded company, shipped multiple products, active builder." -> 3
-company_pedigree: "DocuAI ($2M seed), previously at Notion (tier-1 VC backed, top eng culture)." -> 3
-seniority_fit: "Founder, previously IC at Notion. Would come in at senior/staff level." -> 3
-experience_level: "Founded company + SE at Notion, 4+ years of professional experience." -> 3
-hireability: "Founder of small stagnating company (3 employees, 0% growth). Likely open to a move." -> 2
-role_fit: "Full-stack and AI engineer, builds across the stack." -> 3
-tech_stack_fit: "TypeScript as primary language, React/Next.js, with some Python for ML." -> 3
+ENGINEER_ARCHETYPE: backend/infra
+LOCATION: Seattle, US
+startup_experience: "Big-tech only." -> 0
+company_pedigree: "Amazon only: capped." -> 1
+education: "Georgia Tech, strong CS program but not on target list." -> 2
+location: "Seattle, not NYC or SF." -> 1
+builder_signal: "One stale C++ repo." -> 0
+role_fit: "Backend systems, no product or full-stack evidence." -> 1
+ai_agent_experience: "None." -> 0
+life_science_interest: "None." -> 0
+talent_magnet: "None." -> 0
+hireability: "Six years at Amazon, embedded." -> 1
+experience_level: "8 years since undergrad." -> 1
+seniority_fit: "Senior IC at big tech." -> 2
+tech_stack_fit: "C++ only." -> 1
 ---
 `,
 };

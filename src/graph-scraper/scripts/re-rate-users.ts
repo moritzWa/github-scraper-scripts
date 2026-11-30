@@ -9,7 +9,7 @@ import { rateUserV3 } from "../core/llm-rating.js";
 import {
   fetchCurrentEmployerInsights,
   fetchLinkedInExperienceViaRapidAPI,
-  fetchLinkedInProfileUsingBrave,
+  fetchLinkedInProfileUsingSearch,
   findLinkedInUrlInProfileData,
   FOUNDER_TITLE_KEYWORDS,
   generateLinkedInExperienceSummary,
@@ -205,7 +205,7 @@ async function reRateUsers() {
             if (!newLinkedinUrl) {
               const optimizedQuery = await generateOptimizedSearchQuery(userData);
               console.log(`[${userData.login}] Brave search query: ${optimizedQuery}`);
-              newLinkedinUrl = await fetchLinkedInProfileUsingBrave(userData, optimizedQuery);
+              newLinkedinUrl = await fetchLinkedInProfileUsingSearch(userData, optimizedQuery);
             }
 
             const urlActuallyChanged =
@@ -274,7 +274,7 @@ async function reRateUsers() {
                   optimizedQuery
                 );
 
-                const braveLinkedinUrl = await fetchLinkedInProfileUsingBrave(
+                const braveLinkedinUrl = await fetchLinkedInProfileUsingSearch(
                   userData,
                   optimizedQuery
                 );

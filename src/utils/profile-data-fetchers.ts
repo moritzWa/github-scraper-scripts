@@ -1,157 +1,36 @@
 import { Octokit } from "@octokit/core";
 import { JSDOM } from "jsdom";
-import puppeteer, { Browser } from "puppeteer";
-import treeKill from "tree-kill";
 import { GitHubUser } from "../graph-scraper/types.js";
 import { GitHubRepo } from "../types.js";
 import { withRateLimitRetry } from "./prime-scraper-api-utils.js";
 
 const MAX_CONTENT_LENGTH = 7500;
 
-// --- Singleton browser management ---
-let _browser: Browser | null = null;
-let _browserUseCount = 0;
-const BROWSER_RECYCLE_AFTER = 30; // recycle after N uses to prevent memory creep
-
-const CHROME_ARGS = [
-  "--no-sandbox",
-  "--disable-setuid-sandbox",
-  "--disable-dev-shm-usage",
-  "--disable-gpu",
-  "--disable-extensions",
-  "--disable-component-extensions-with-background-pages",
-  "--disable-default-apps",
-  "--mute-audio",
-  "--no-first-run",
-  "--no-zygote",
-  "--single-process",
-  "--disable-crashpad-for-testing",
-];
-
-async function killBrowser(browser: Browser): Promise<void> {
-  const pid = browser.process()?.pid;
-  // Try graceful close with 3s timeout, then force kill
-  try {
-    await Promise.race([
-      browser.close(),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("close timeout")), 3000)
-      ),
-    ]);
-  } catch (_) {
-    if (pid) {
-      await new Promise<void>((resolve) =>
-        treeKill(pid, "SIGKILL", () => resolve())
-      );
-    }
-  }
-}
-
-async function getBrowser(): Promise<Browser> {
-  if (_browser && _browser.connected && _browserUseCount < BROWSER_RECYCLE_AFTER) {
-    _browserUseCount++;
-    return _browser;
-  }
-  // Recycle: kill old browser first
-  if (_browser) {
-    await killBrowser(_browser);
-    _browser = null;
-  }
-  _browserUseCount = 1;
-  _browser = await puppeteer.launch({
-    headless: true,
-    args: CHROME_ARGS,
-    protocolTimeout: 10_000,
-  });
-  return _browser;
-}
-
-// Clean up on process exit
-async function cleanupBrowser() {
-  if (_browser) {
-    await killBrowser(_browser);
-    _browser = null;
-  }
-}
-process.on("SIGINT", async () => { await cleanupBrowser(); process.exit(0); });
-process.on("SIGTERM", async () => { await cleanupBrowser(); process.exit(0); });
-
+// Plain fetch + text extraction (a headless browser was overkill for personal sites and
+// brought a 300MB Chromium dependency).
 export async function fetchWebsiteContent(url: string): Promise<string | null> {
-  if (!url) return null;
-
-  // Clean and validate the URL
-  let cleanUrl = url.trim();
-  if (
-    cleanUrl === "/dev/null" ||
-    cleanUrl === "null" ||
-    cleanUrl === "undefined"
-  ) {
+  let cleanUrl = (url ?? "").trim();
+  if (!cleanUrl || ["/dev/null", "null", "undefined"].includes(cleanUrl)) return null;
+  if (!cleanUrl.startsWith("http")) cleanUrl = "https://" + cleanUrl;
+  try {
+    new URL(cleanUrl);
+  } catch {
     return null;
   }
   try {
-    if (!cleanUrl.startsWith("http")) {
-      cleanUrl = "https://" + cleanUrl;
-    }
-    new URL(cleanUrl);
-  } catch (e) {
-    console.error(`Invalid URL: ${url}`);
+    const res = await fetch(cleanUrl, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; ArcaSourcingBot/1.0;)" },
+      signal: AbortSignal.timeout(8000),
+      redirect: "follow",
+    });
+    if (!res.ok || !(res.headers.get("content-type") ?? "").includes("text/html")) return null;
+    const doc = new JSDOM(await res.text()).window.document;
+    doc.querySelectorAll("script,style,noscript,svg,nav,footer").forEach((n) => n.remove());
+    const text = (doc.body?.textContent ?? "").replace(/\s+/g, " ").trim();
+    return text ? text.slice(0, MAX_CONTENT_LENGTH) : null;
+  } catch {
     return null;
   }
-
-  // Hard timeout: 10s total for the entire operation
-  const HARD_TIMEOUT_MS = 10_000;
-  const PAGE_TIMEOUT_MS = 6_000;
-
-  return new Promise<string | null>((resolveOuter) => {
-    let settled = false;
-    const finish = (val: string | null) => {
-      if (!settled) {
-        settled = true;
-        resolveOuter(val);
-      }
-    };
-
-    const hardTimer = setTimeout(() => {
-      console.error(
-        `[fetchWebsiteContent] Hard timeout (${HARD_TIMEOUT_MS}ms) for ${cleanUrl}`
-      );
-      finish(null);
-    }, HARD_TIMEOUT_MS);
-
-    (async () => {
-      let page: any = null;
-      try {
-        const browser = await getBrowser();
-        page = await browser.newPage();
-        await page.setViewport({ width: 1280, height: 800 });
-        await page.setUserAgent(
-          "Mozilla/5.0 (compatible; PrimeIntellectBot/1.0;)"
-        );
-        page.setDefaultNavigationTimeout(PAGE_TIMEOUT_MS);
-        page.setDefaultTimeout(PAGE_TIMEOUT_MS);
-
-        await page.goto(cleanUrl, {
-          waitUntil: "domcontentloaded",
-          timeout: PAGE_TIMEOUT_MS,
-        });
-
-        const html = await page.content();
-        clearTimeout(hardTimer);
-        finish(html);
-      } catch (error: any) {
-        console.error(
-          `Error fetching website content: ${error?.message || error}`
-        );
-        clearTimeout(hardTimer);
-        finish(null);
-      } finally {
-        // Always close the page, never the browser
-        try {
-          if (page) await page.close();
-        } catch (_) {}
-      }
-    })();
-  });
 }
 
 export function countProfileFields(userData: GitHubUser): number {

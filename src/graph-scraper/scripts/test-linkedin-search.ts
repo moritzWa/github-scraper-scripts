@@ -9,7 +9,7 @@ import { MongoClient } from "mongodb";
 import {
   findLinkedInUrlInProfileData,
   generateOptimizedSearchQuery,
-  fetchLinkedInProfileUsingBrave,
+  fetchLinkedInProfileUsingSearch,
 } from "../core/scraper-helpers/linkedin-research.js";
 import { UserData } from "../../types.js";
 import { DbGraphUser } from "../types.js";
@@ -77,8 +77,8 @@ for (const tc of testCases) {
   }
 
   // Step 3: Test Brave search
-  console.log("\n  Step 3: fetchLinkedInProfileUsingBrave");
-  const braveResult = await fetchLinkedInProfileUsingBrave(userData, query);
+  console.log("\n  Step 3: fetchLinkedInProfileUsingSearch");
+  const braveResult = await fetchLinkedInProfileUsingSearch(userData, query);
   console.log(`    -> Brave result: ${braveResult || "NONE"}`);
 
   if (braveResult && tc.expectedSlug) {

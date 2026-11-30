@@ -1,10 +1,10 @@
 import { isLocationInBadCountries } from "../../../utils/location.js";
 import { countProfileFields } from "../../../utils/prime-scraper-api-utils.js";
 import { ContributionData, IgnoredReason } from "../../types.js";
-import {
-  isActiveInEnoughMonths,
-  isWeekdayCoder,
-} from "./contribution-patterns.js";
+
+// Arca targets working engineers 0-5 years out of school: many commit mostly at work (private,
+// counted as restricted contributions) and on weekdays, so only a low activity floor applies.
+const MIN_YEARLY_CONTRIBUTIONS = 100;
 
 export async function checkUserFilters(
   userData: any,
@@ -39,7 +39,7 @@ export async function checkUserFilters(
     };
   }
 
-  if (contributions.totalSum < 500) {
+  if (contributions.totalSum < MIN_YEARLY_CONTRIBUTIONS) {
     console.log(
       `[Filter Check] ${userData.login} rejected: LOW_CONTRIBUTIONS (${contributions.totalSum})`
     );
@@ -47,22 +47,6 @@ export async function checkUserFilters(
       shouldIgnore: true,
       reason: IgnoredReason.LOW_CONTRIBUTIONS_LOW_FOLLOWERS,
     };
-  }
-
-  if (contributions.calendar_weeks) {
-    if (!isActiveInEnoughMonths(contributions.calendar_weeks)) {
-      console.log(
-        `[Filter Check] ${userData.login} rejected: NOT_ACTIVE_ENOUGH_MONTHS`
-      );
-      return {
-        shouldIgnore: true,
-        reason: IgnoredReason.NOT_ACTIVE_ENOUGH_MONTHS,
-      };
-    }
-    if (isWeekdayCoder(contributions.calendar_weeks)) {
-      console.log(`[Filter Check] ${userData.login} rejected: WEEKDAY_CODER`);
-      return { shouldIgnore: true, reason: IgnoredReason.WEEKDAY_CODER };
-    }
   }
 
   console.log(`[Filter Check] ${userData.login} passed all filters`);

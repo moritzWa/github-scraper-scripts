@@ -10,7 +10,8 @@ import { Collection } from "mongodb";
 import { UserData } from "../../../types.js";
 import { isLinkedInDomain } from "../../../utils/prime-scraper-api-utils.js";
 import { DbGraphUser, GraphUser } from "../../types.js";
-import openai from "../openai.js"; // Import the shared OpenAI client
+import openai from "../openai.js";
+import { createLimiter, fetchWithRetry } from "../../../utils/limiter.js";
 
 // If you are in an environment where fetch is not globally available (e.g., older Node.js versions),
 // you might need to import it:
@@ -91,14 +92,14 @@ export async function fetchLinkedInData(user: GraphUser, usersCol?: Collection<D
         `[${user.login}] Not enough identifying info to search for LinkedIn. Skipping.`
       );
     } else {
-      const braveLinkedinUrl = await fetchLinkedInProfileUsingBrave(
+      const searchedLinkedinUrl = await fetchLinkedInProfileUsingSearch(
         user,
         optimizedQuery
       );
-      if (braveLinkedinUrl) {
-        user.linkedinUrl = braveLinkedinUrl;
+      if (searchedLinkedinUrl) {
+        user.linkedinUrl = searchedLinkedinUrl;
         console.log(
-          `[${user.login}] Found LinkedIn URL via Brave: ${braveLinkedinUrl}`
+          `[${user.login}] Found LinkedIn URL via search: ${searchedLinkedinUrl}`
         );
       } else {
         console.log(`[${user.login}] Could not find LinkedIn URL.`);
@@ -119,7 +120,8 @@ export async function fetchLinkedInData(user: GraphUser, usersCol?: Collection<D
     user.linkedinExperience = linkedinExperience;
 
     // Verify the LinkedIn profile matches the GitHub user
-    if (linkedinExperience && !(await verifyLinkedInMatch(user, linkedinExperience))) {
+    // A URL on the person's own GitHub profile is authoritative; only verify URLs found by search
+    if (linkedinExperience && !linkedinUrl && !(await verifyLinkedInMatch(user, linkedinExperience))) {
       console.log(
         `[${user.login}] LinkedIn profile mismatch detected - discarding LinkedIn data.`
       );
@@ -143,123 +145,93 @@ export async function fetchLinkedInData(user: GraphUser, usersCol?: Collection<D
   }
 }
 
-// Fresh LinkedIn Profile Data API
+// Fresh LinkedIn Profile Data API (rate limit is low: shared limiter, 429 backs off)
+const rapidLimiter = createLimiter(2, 300);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// GET against the RapidAPI host. 429 backs off 20s and retries; 402 / exhausted quota throws.
+async function rapidGet(pathAndQuery: string): Promise<any | null> {
+  const apiKey = process.env.RAPIDAPI_KEY;
+  if (!apiKey) {
+    console.error("Error: RAPIDAPI_KEY is not set.");
+    return null;
+  }
+  return rapidLimiter(async () => {
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      let response: Response;
+      try {
+        response = await fetch("https://" + RAPIDAPI_HOST + pathAndQuery, {
+          headers: { "x-rapidapi-key": apiKey, "x-rapidapi-host": RAPIDAPI_HOST },
+          signal: AbortSignal.timeout(45000),
+        });
+      } catch (error: any) {
+        if (attempt === 5) throw new Error("LinkedIn fetch failed: " + (error?.message || error));
+        await sleep(5000);
+        continue;
+      }
+      if (response.ok) return response.json();
+      const body = await response.text();
+      if (response.status === 429) {
+        if (/quota|exceeded the (monthly|daily)/i.test(body)) throw new RapidAPICreditsExhaustedError(429, body);
+        await sleep(20000);
+        continue;
+      }
+      if (response.status === 402) throw new RapidAPICreditsExhaustedError(402, body);
+      if (response.status >= 500 && attempt < 5) {
+        await sleep(5000);
+        continue;
+      }
+      console.error("RapidAPI " + pathAndQuery.split("?")[0] + " failed: " + response.status + " " + body.slice(0, 200));
+      return null;
+    }
+    return null;
+  });
+}
+
 export async function fetchLinkedInExperienceViaRapidAPI(
   url: string
 ): Promise<LinkedInProfile | null> {
-  const apiKey = process.env.RAPIDAPI_KEY;
-
-  if (!apiKey) {
-    console.error(
-      "Error: RAPIDAPI_KEY is not set. Please set this environment variable."
-    );
-    return null;
-  }
-
-  const match = url.match(/linkedin\.com\/in\/([^/?#]+)/i);
-  const username = match ? match[1] : url;
-
-  const options = {
-    method: "GET",
-    headers: {
-      "x-rapidapi-key": apiKey,
-      "x-rapidapi-host": RAPIDAPI_HOST,
-    },
+  const json = await rapidGet(
+    "/enrich-lead?linkedin_url=" + encodeURIComponent(url) +
+      "&include_skills=false&include_certifications=false&include_publications=false&include_honors=false&include_volunteers=false&include_projects=false&include_patents=false&include_courses=false&include_organizations=false&include_profile_status=false&include_company_public_url=true"
+  );
+  const d = json?.data;
+  if (!d) return null;
+  return {
+    full_name: d.full_name || "",
+    headline: d.headline || "",
+    about: d.about || null,
+    city: d.city || "",
+    country: d.country || "",
+    location: d.location || "",
+    company: d.company || "",
+    company_industry: d.company_industry || "",
+    experiences: (d.experiences || []).map((e: any) => ({
+      company: e.company || "",
+      title: e.title || "",
+      location: e.location || "",
+      description: e.description || "",
+      date_range: e.date_range || "",
+      duration: e.duration || "",
+      start_month: e.start_month || 0,
+      start_year: e.start_year || 0,
+      end_month: e.end_month || "",
+      end_year: e.end_year || "",
+      is_current: e.is_current || false,
+      job_type: e.job_type || "",
+      company_linkedin_url: e.company_linkedin_url || undefined,
+    })),
+    educations: (d.educations || []).map((e: any) => ({
+      school: e.school || "",
+      degree: e.degree || "",
+      field_of_study: e.field_of_study || "",
+      date_range: e.date_range || "",
+      start_year: e.start_year || "",
+      end_year: e.end_year || "",
+    })),
   };
-
-  const MAX_RETRIES = 3;
-  const RETRY_DELAY_MS = 5000;
-  const apiUrl = `https://${RAPIDAPI_HOST}/enrich-lead?linkedin_url=${encodeURIComponent(url)}&include_skills=false&include_certifications=false&include_publications=false&include_honors=false&include_volunteers=false&include_projects=false&include_patents=false&include_courses=false&include_organizations=false&include_profile_status=false&include_company_public_url=true`;
-
-  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-    try {
-      const response = await fetch(apiUrl, options);
-
-      if (!response.ok) {
-        const errorBody = await response.text();
-        console.error(
-          `Error fetching LinkedIn data for ${username}: ${response.status} ${response.statusText}`
-        );
-        console.error("Error response body:", errorBody);
-
-        // Throw on credit exhaustion so the scraper can exit gracefully
-        if (response.status === 402 || response.status === 429) {
-          throw new RapidAPICreditsExhaustedError(response.status, errorBody);
-        }
-        return null;
-      }
-
-      const json = await response.json();
-      if (!json.data) {
-        console.error(`No data in LinkedIn response for ${username}`);
-        return null;
-      }
-
-      // Extract only the fields we need
-      const d = json.data;
-      const profile: LinkedInProfile = {
-        full_name: d.full_name || "",
-        headline: d.headline || "",
-        about: d.about || null,
-        city: d.city || "",
-        country: d.country || "",
-        location: d.location || "",
-        company: d.company || "",
-        company_industry: d.company_industry || "",
-        experiences: (d.experiences || []).map((e: any) => ({
-          company: e.company || "",
-          title: e.title || "",
-          location: e.location || "",
-          description: e.description || "",
-          date_range: e.date_range || "",
-          duration: e.duration || "",
-          start_month: e.start_month || 0,
-          start_year: e.start_year || 0,
-          end_month: e.end_month || "",
-          end_year: e.end_year || "",
-          is_current: e.is_current || false,
-          job_type: e.job_type || "",
-          company_linkedin_url: e.company_linkedin_url || undefined,
-        })),
-        educations: (d.educations || []).map((e: any) => ({
-          school: e.school || "",
-          degree: e.degree || "",
-          field_of_study: e.field_of_study || "",
-          date_range: e.date_range || "",
-          start_year: e.start_year || "",
-          end_year: e.end_year || "",
-        })),
-      };
-
-      return profile;
-    } catch (error: any) {
-      if (error instanceof RapidAPICreditsExhaustedError) throw error;
-
-      const isTransient = error?.cause?.code === "UND_ERR_CONNECT_TIMEOUT" ||
-        error?.code === "UND_ERR_CONNECT_TIMEOUT" ||
-        error?.message?.includes("fetch failed") ||
-        error?.message?.includes("ETIMEDOUT") ||
-        error?.message?.includes("ECONNRESET");
-
-      if (isTransient && attempt < MAX_RETRIES) {
-        console.warn(
-          `[${username}] LinkedIn fetch attempt ${attempt}/${MAX_RETRIES} failed (timeout/network). Retrying in ${RETRY_DELAY_MS / 1000}s...`
-        );
-        await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
-        continue;
-      }
-
-      // Non-transient error or all retries exhausted - throw so user gets re-queued
-      console.error(
-        `Failed to fetch LinkedIn experience for ${username} after ${attempt} attempts:`,
-        error?.message || error
-      );
-      throw new Error(`LinkedIn fetch failed for ${username}: ${error?.message || error}`);
-    }
-  }
-
-  return null; // unreachable but satisfies TS
 }
+
 
 // --- Company Insights ---
 
@@ -278,101 +250,31 @@ export const FOUNDER_TITLE_KEYWORDS = [
 async function fetchCompanyByLinkedInUrl(
   companyLinkedinUrl: string
 ): Promise<{ companyId: string; companyName: string } | null> {
-  const apiKey = process.env.RAPIDAPI_KEY;
-  if (!apiKey) return null;
-
-  try {
-    const response = await fetch(
-      `https://${RAPIDAPI_HOST}/get-company-by-linkedinurl?linkedin_url=${encodeURIComponent(companyLinkedinUrl)}`,
-      {
-        method: "GET",
-        headers: {
-          "x-rapidapi-key": apiKey,
-          "x-rapidapi-host": RAPIDAPI_HOST,
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const body = await response.text();
-      if (response.status === 402 || response.status === 429) {
-        throw new RapidAPICreditsExhaustedError(response.status, body);
-      }
-      console.error(
-        `[CompanyInsights] get-company-by-linkedinurl failed: ${response.status}`,
-        body
-      );
-      return null;
-    }
-
-    const json = await response.json();
-    const data = json.data;
-    if (!data?.company_id) return null;
-
-    return {
-      companyId: data.company_id,
-      companyName: data.company_name || "",
-    };
-  } catch (error) {
-    if (error instanceof RapidAPICreditsExhaustedError) throw error;
-    console.error("[CompanyInsights] Error fetching company by URL:", error);
-    return null;
-  }
+  const json = await rapidGet("/get-company-by-linkedinurl?linkedin_url=" + encodeURIComponent(companyLinkedinUrl));
+  const data = json?.data;
+  if (!data?.company_id) return null;
+  return { companyId: data.company_id, companyName: data.company_name || "" };
 }
 
 async function fetchCompanyInsightsById(
   companyId: string
 ): Promise<{ employeeCount: number | null; headcountGrowth6m: number | null; headcountGrowth1y: number | null; foundedYear: number | null } | null> {
-  const apiKey = process.env.RAPIDAPI_KEY;
-  if (!apiKey) return null;
-
-  try {
-    const response = await fetch(
-      `https://${RAPIDAPI_HOST}/get-company-insights?company_id=${encodeURIComponent(companyId)}`,
-      {
-        method: "GET",
-        headers: {
-          "x-rapidapi-key": apiKey,
-          "x-rapidapi-host": RAPIDAPI_HOST,
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const body = await response.text();
-      if (response.status === 402 || response.status === 429) {
-        throw new RapidAPICreditsExhaustedError(response.status, body);
-      }
-      console.error(
-        `[CompanyInsights] get-company-insights failed: ${response.status}`,
-        body
-      );
-      return null;
-    }
-
-    const json = await response.json();
-    const data = json.data;
-    if (!data) return null;
-
-    // Parse percentage strings like "133%" to numbers
-    const parseGrowth = (val: string | undefined): number | null => {
-      if (!val) return null;
-      const num = parseInt(val.replace("%", ""), 10);
-      return isNaN(num) ? null : num;
-    };
-
-    return {
-      employeeCount: data.total_employees ?? null,
-      headcountGrowth6m: parseGrowth(data.headcount_growth?.["6m"]),
-      headcountGrowth1y: parseGrowth(data.headcount_growth?.["1y"]),
-      foundedYear: data.founded_on?.year ?? null,
-    };
-  } catch (error) {
-    if (error instanceof RapidAPICreditsExhaustedError) throw error;
-    console.error("[CompanyInsights] Error fetching company insights:", error);
-    return null;
-  }
+  const data = (await rapidGet("/get-company-insights?company_id=" + encodeURIComponent(companyId)))?.data;
+  if (!data) return null;
+  // Parse percentage strings like "133%" to numbers
+  const parseGrowth = (val: string | undefined): number | null => {
+    if (!val) return null;
+    const num = parseInt(val.replace("%", ""), 10);
+    return isNaN(num) ? null : num;
+  };
+  return {
+    employeeCount: data.total_employees ?? null,
+    headcountGrowth6m: parseGrowth(data.headcount_growth?.["6m"]),
+    headcountGrowth1y: parseGrowth(data.headcount_growth?.["1y"]),
+    foundedYear: data.founded_on?.year ?? null,
+  };
 }
+
 
 export async function fetchCurrentEmployerInsights(
   user: Pick<GraphUser, "login" | "linkedinExperience">,
@@ -450,520 +352,43 @@ export async function fetchCurrentEmployerInsights(
   return result;
 }
 
-export async function fetchLinkedInProfileUsingOpenai(
-  user: UserData
-): Promise<string | null> {
-  try {
-    const prompt = `Find the LinkedIn profile URL for ${
-      user.name || user.login
-    } (Software Engineer).
-  Use the following information for disambiguation if multiple profiles are found:
-  ${user.email ? `- Email: ${user.email}` : ""}
-  ${user.xBio || user.bio ? `- Bio hints: ${user.xBio || user.bio}` : ""}
-  Return ONLY the full LinkedIn profile URL. If you cannot confidently identify the correct profile, return null.`;
+// Finds a LinkedIn profile URL by web search. Serper (Google) when SERPER_API_KEY is set, else Brave.
+// Calls are serialized with a small gap to stay under both providers' rate limits.
+const searchLimiter = createLimiter(1, 400);
 
-    const response = await openai.responses.create({
-      model: "gpt-4.1",
-      tools: [
-        {
-          type: "web_search_preview",
-          search_context_size: "medium",
-          user_location: {
-            type: "approximate" as const,
-            country: "US",
-            region: "CA",
-            city: "San Francisco",
-          },
-        },
-      ],
-      input: prompt,
-    });
-
-    console.log("fetchLinkedInProfile response", response);
-
-    const result = response.output_text?.trim() || null;
-    return result === "null" ? null : result;
-  } catch (error) {
-    console.error(`Error fetching LinkedIn profile for ${user.login}:`, error);
-    return null;
-  }
-}
-
-export async function fetchLinkedInProfileUsingGemini(
-  user: UserData
-): Promise<string | null> {
-  const promptText = `Find the LinkedIn profile URL for ${
-    user.name || user.login
-  } (Software Engineer).
-Use the following information for disambiguation if multiple profiles are found:
-${user.email ? `- Email: ${user.email}` : ""}
-${user.xBio || user.bio ? `- Bio hints: ${user.xBio || user.bio}` : ""}
-Return ONLY the full LinkedIn profile URL. If you cannot confidently identify the correct profile, return null.`;
-
-  try {
-    if (!process.env.GOOGLE_API_KEY) {
-      console.error(
-        "Error: GOOGLE_API_KEY is not set. Please set this environment variable."
-      );
-      return null;
-    }
-
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" +
-        process.env.GOOGLE_API_KEY,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          // System instruction might not be available or needed for all Gemini models/tasks
-          // If it causes issues or isn't desired for this specific profile lookup, it can be removed.
-          system_instruction: {
-            parts: [
-              {
-                text: "You are an assistant that finds LinkedIn profile URLs.",
-              },
-            ],
-          },
-          contents: [
-            {
-              parts: [{ text: promptText }],
-            },
-          ],
-          tools: [
-            // Ensuring the tool for web search is included
-            {
-              google_search: {}, // Using google_search as per the web-research.ts example
-            },
-          ],
-          generationConfig: {
-            // Adding generationConfig to try and get plain text
-            response_mime_type: "text/plain",
-          },
-        }),
-      }
-    );
-
-    console.log("fetchLinkedInProfileUsingGemini response", response);
-
-    if (!response.ok) {
-      const errorBody = await response.text();
-      console.error(
-        "Google API Error in fetchLinkedInProfileUsingGemini:",
-        response.status,
-        errorBody
-      );
-      return null; // Return null on API error
-    }
-
-    const completion = await response.json(); // Assuming response is JSON, adjust if plain text
-
-    // Based on web-research.ts, the structure might be nested.
-    // The direct text might be in response.text() if response_mime_type: "text/plain" works as expected.
-    // If response is JSON (default for generateContent), then parse parts.
-    let resultText = "";
-    if (
-      completion.candidates &&
-      completion.candidates[0] &&
-      completion.candidates[0].content &&
-      completion.candidates[0].content.parts &&
-      completion.candidates[0].content.parts[0]
-    ) {
-      resultText = completion.candidates[0].content.parts[0].text;
-    } else if (typeof completion === "string") {
-      // Fallback if response_mime_type: "text/plain" returns direct string
-      resultText = completion;
-    } else {
-      console.error(
-        "Unexpected response structure from Gemini API in fetchLinkedInProfileUsingGemini:",
-        JSON.stringify(completion, null, 2)
-      );
-      return null;
-    }
-
-    const result = resultText.trim();
-
-    console.log("fetchLinkedInProfile (Gemini) response raw text:", result);
-
-    if (
-      result === "null" ||
-      result === "" ||
-      !result.includes("linkedin.com")
-    ) {
-      return null;
-    }
-    return result;
-  } catch (error) {
-    console.error(
-      `Error fetching LinkedIn profile with Gemini for ${user.login}:`,
-      error
-    );
-    return null;
-  }
-}
-
-// Define Perplexity response structure based on the provided snippet
-interface PerplexityMessage {
-  role: "system" | "user" | "assistant";
-  content: string;
-}
-
-interface PerplexityChoice {
-  index: number;
-  message: PerplexityMessage;
-  finish_reason?: string; // Optional, as it might not always be present or needed
-}
-
-interface PerplexityResponse {
-  id?: string; // Optional fields based on typical API responses
-  model?: string;
-  object?: string;
-  created?: number;
-  choices: PerplexityChoice[];
-  usage?: unknown; // Define more specifically if needed
-}
-
-export async function fetchLinkedInProfileUsingPerplexity(
-  user: UserData
-): Promise<string | null> {
-  const question = `Find the LinkedIn profile URL for ${
-    user.name || user.login
-  } (Software Engineer).
-Use the following information for disambiguation if multiple profiles are found:
-${user.email ? `- Email: ${user.email}` : ""}
-${user.xBio || user.bio ? `- Bio hints: ${user.xBio || user.bio}` : ""}
-Return ONLY the full LinkedIn profile URL as a string.`;
-
-  const SYSTEM_PROMPT = `You are an expert assistant specialized in finding LinkedIn profile URLs using web search. You only return the URL as a string, or the string "null" if no suitable profile is found.`;
-
-  console.log("fetchLinkedInProfileUsingPerplexity question", question);
-
-  try {
-    if (!process.env.PERPLEXITY_API_KEY) {
-      console.error(
-        "Error: PERPLEXITY_API_KEY is not set. Please set this environment variable."
-      );
-      return null;
-    }
-
-    const response = await fetch("https://api.perplexity.ai/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.PERPLEXITY_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "sonar-pro",
-        messages: [
-          {
-            role: "system",
-            content: SYSTEM_PROMPT,
-          },
-          {
-            role: "user",
-            content: question,
-          },
-        ],
-      }),
-    });
-
-    if (!response.ok) {
-      const errorBody = await response.text();
-      console.error("Perplexity API Error:", response.status, errorBody);
-      return null;
-    }
-
-    const completion = (await response.json()) as PerplexityResponse;
-    console.log(
-      "fetchLinkedInProfile (Perplexity) raw completion:",
-      JSON.stringify(completion, null, 2)
-    );
-
-    if (
-      completion.choices &&
-      completion.choices.length > 0 &&
-      completion.choices[0].message &&
-      completion.choices[0].message.content
-    ) {
-      const resultText = completion.choices[0].message.content.trim();
-      console.log("fetchLinkedInProfile (Perplexity) result text:", resultText);
-      if (
-        resultText.toLowerCase() === "null" ||
-        !resultText.includes("linkedin.com")
-      ) {
-        return null;
-      }
-      return resultText;
-    } else {
-      console.error(
-        "Invalid or empty response from Perplexity API:",
-        completion
-      );
-      return null;
-    }
-  } catch (error) {
-    console.error(
-      `Error fetching LinkedIn profile with Perplexity for ${user.login}:`,
-      error
-    );
-    return null;
-  }
-}
-
-interface BraveSearchResult {
-  title: string;
-  url: string;
-  description?: string;
-}
-
-interface BraveSearchResponse {
-  query: {
-    original: string;
-  };
-  web?: {
-    results: BraveSearchResult[];
-  };
-}
-
-// Global promise chain to serialize Brave API calls
-let braveApiCallQueue = Promise.resolve();
-
-// Helper function to schedule tasks on the braveApiCallQueue with a delay
-async function scheduleBraveApiCall<T>(task: () => Promise<T>): Promise<T> {
-  // Wait for the current end of the queue, then execute the task
-  const taskPromise = braveApiCallQueue.then(task);
-
-  // The next operation on the queue must wait for this task to settle (succeed or fail),
-  // and then wait for the specified delay.
-  braveApiCallQueue = taskPromise
-    .catch(() => {
-      // Prevent an error in one task from breaking the entire queue chain.
-      // The error will still be propagated to the caller of scheduleBraveApiCall.
-    })
-    .then(() => new Promise((resolve) => setTimeout(resolve, 1100))); // Keep 1.1s delay for now
-
-  return taskPromise;
-}
-
-async function withBraveRateLimitRetry(
-  fetchFn: () => Promise<Response>, // The function that performs the fetch
-  maxRetries: number = 3 // Reduced maxRetries as serialization should help
-): Promise<Response> {
-  let retryCount = 0;
-  let lastError: Error | null = null;
-  let firstRateLimitErrorBody: string | null = null; // Variable to store the first 429 error body
-
-  while (retryCount <= maxRetries) {
-    // <= to allow initial attempt + maxRetries
-    let response: Response;
-    try {
-      response = await fetchFn();
-
-      if (response.ok) {
-        return response;
-      }
-
-      // Not OK, handle retryable errors
-      if (
-        response.status === 429 ||
-        (response.status >= 500 && response.status < 600)
-      ) {
-        lastError = new Error(
-          `Brave API request failed with status ${response.status}`
-        );
-        const isRateLimit = response.status === 429;
-        let waitTimeMs: number;
-
-        // Capture the body of the first 429 error
-        if (isRateLimit && !firstRateLimitErrorBody) {
-          try {
-            firstRateLimitErrorBody = await response.text(); // Store the body
-          } catch (bodyError) {
-            firstRateLimitErrorBody =
-              "(Failed to read error body for first 429)";
-          }
-        } else if (isRateLimit) {
-          // For subsequent 429s, still consume the body but don't overwrite the first captured body
-          try {
-            await response.text();
-          } catch (_) {
-            /* ignore */
-          }
-        } else {
-          // For non-429 errors that are retryable (e.g. 5xx), consume body if not already done for 429 check
-          try {
-            await response.text();
-          } catch (_) {
-            /* ignore */
-          }
-        }
-
-        const resetTimestampHeader = response.headers.get("X-RateLimit-Reset");
-        if (isRateLimit && resetTimestampHeader) {
-          const resetTimeEpochSeconds = parseInt(resetTimestampHeader, 10);
-          if (!isNaN(resetTimeEpochSeconds)) {
-            const resetTimeMs = resetTimeEpochSeconds * 1000;
-            const currentTimeMs = Date.now();
-            const calculatedDiffWait = Math.max(
-              1000,
-              resetTimeMs - currentTimeMs
-            );
-            waitTimeMs = calculatedDiffWait + 500;
-            console.log(
-              `Brave API: Rate limit. Using X-RateLimit-Reset. Calculated base diff wait: ${
-                Math.max(0, resetTimeMs - currentTimeMs) / 1000
-              }s. Enforced diff wait: ${
-                calculatedDiffWait / 1000
-              }s. Total wait: ${waitTimeMs / 1000}s.`
-            );
-          } else {
-            waitTimeMs =
-              Math.pow(2, retryCount) * 1500 + (retryCount === 0 ? 2000 : 1000);
-            console.log(
-              `Brave API: Rate limit. X-RateLimit-Reset parse error. Fallback wait ${(
-                waitTimeMs / 1000
-              ).toFixed(1)}s.`
-            );
-          }
-        } else {
-          const baseFirstRetryWait = isRateLimit && retryCount === 0 ? 2000 : 0;
-          waitTimeMs =
-            Math.pow(2, retryCount) * 1500 +
-            (isRateLimit ? 1000 : 0) +
-            baseFirstRetryWait;
-          console.log(
-            `Brave API: Status ${
-              response.status
-            } (no X-RateLimit-Reset or server error). Fallback wait ${(
-              waitTimeMs / 1000
-            ).toFixed(1)}s.`
-          );
-        }
-
-        waitTimeMs = Math.min(waitTimeMs, 30000);
-
-        console.log(
-          `Brave API: Status ${response.status}. Attempt ${retryCount + 1}/${
-            maxRetries + 1
-          }. Retrying in ${waitTimeMs / 1000}s...`
-        );
-        await new Promise((resolve) => setTimeout(resolve, waitTimeMs));
-        retryCount++;
-        continue;
-      } else {
-        // Non-retryable error status (e.g., 400, 401, 404)
-        console.warn(
-          `Brave API: Non-retryable status ${response.status}. Returning response to caller.`
-        );
-        return response; // Return the problematic response to the caller
-      }
-    } catch (error: any) {
-      // Network error or other error during fetchFn()
-      lastError = error;
-      console.warn(
-        `Brave API: Network error or fetchFn issue: ${error.message}. Attempt ${
-          retryCount + 1
-        }/${maxRetries + 1}.`
-      );
-      const waitTimeMs = Math.min(Math.pow(2, retryCount) * 1000 + 1000, 30000); // Base 1s + exponential
-      await new Promise((resolve) => setTimeout(resolve, waitTimeMs));
-      retryCount++;
-      continue;
-    }
-  }
-
-  // All retries exhausted
-  const errorMessage = `Brave API: All ${
-    maxRetries + 1
-  } retries failed. Last error: ${
-    lastError ? lastError.message : "Unknown error after retries."
-  }${
-    firstRateLimitErrorBody
-      ? ` First 429 error body: ${firstRateLimitErrorBody}`
-      : ""
-  }`;
-  console.error(errorMessage);
-  if (lastError) {
-    // Augment the original error with the detailed message if possible
-    lastError.message = errorMessage;
-    throw lastError;
-  }
-  throw new Error(errorMessage); // Fallback error
-}
-
-export async function fetchLinkedInProfileUsingBrave(
+export async function fetchLinkedInProfileUsingSearch(
   user: UserData,
   optimizedQuery?: string
 ): Promise<string | null> {
-  const performFetchTask = async () => {
-    const searchQuery = optimizedQuery
-      ? `site:linkedin.com/in/ ${optimizedQuery}`
-      : `site:linkedin.com/in/ ${user.name || user.login} Software Engineer`;
-
+  const terms = optimizedQuery || (user.name || user.login) + " Software Engineer";
+  const q = "site:linkedin.com/in/ " + terms;
+  return searchLimiter(async () => {
     try {
-      if (!process.env.BRAVE_API_KEY) {
-        console.error(
-          "Error: BRAVE_API_KEY is not set. Please set this environment variable."
+      let urls: string[] = [];
+      if (process.env.SERPER_API_KEY) {
+        const res = await fetchWithRetry("https://google.serper.dev/search", {
+          method: "POST",
+          headers: { "X-API-KEY": process.env.SERPER_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ q, num: 5 }),
+        });
+        urls = ((await res.json()) as any).organic?.map((r: any) => r.link) ?? [];
+      } else if (process.env.BRAVE_API_KEY) {
+        const res = await fetchWithRetry(
+          "https://api.search.brave.com/res/v1/web/search?q=" + encodeURIComponent(q) + "&count=5",
+          { headers: { Accept: "application/json", "X-Subscription-Token": process.env.BRAVE_API_KEY } }
         );
+        urls = ((await res.json()) as any).web?.results?.map((r: any) => r.url) ?? [];
+      } else {
+        console.error("Set SERPER_API_KEY or BRAVE_API_KEY to search for LinkedIn profiles.");
         return null;
       }
-
-      const headers: HeadersInit = {
-        Accept: "application/json",
-        "Accept-Encoding": "gzip",
-        "X-Subscription-Token": process.env.BRAVE_API_KEY,
-      };
-
-      const fetchLambda = () =>
-        fetch(
-          `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(
-            searchQuery
-          )}&count=5&safesearch=moderate`,
-          {
-            method: "GET",
-            headers,
-          }
-        );
-
-      const response = await withBraveRateLimitRetry(fetchLambda);
-
-      if (!response.ok) {
-        let errorBody = "";
-        try {
-          errorBody = await response.text();
-        } catch (e) {
-          errorBody = "(Failed to read error body)";
-        }
-        console.error(
-          `Brave API Error (final status ${response.status} after retry logic) for ${user.login}:`,
-          errorBody
-        );
-        return null;
-      }
-
-      const data = (await response.json()) as BraveSearchResponse;
-
-      if (data.web?.results) {
-        for (const result of data.web.results) {
-          if (result.url.includes("linkedin.com/in/")) {
-            const linkedinUrl = result.url.split("?")[0];
-            return linkedinUrl;
-          }
-        }
-      }
-      return null;
+      const hit = urls.find((u) => u?.includes("linkedin.com/in/"));
+      return hit ? hit.split("?")[0] : null;
     } catch (error: any) {
-      console.error(
-        `Failed to fetch LinkedIn profile with Brave for ${user.login} after all retries:`,
-        error.message
-      );
+      console.error("LinkedIn search failed for " + user.login + ": " + error.message);
       return null;
     }
-  };
-
-  // Use the new scheduleBraveApiCall helper
-  return scheduleBraveApiCall(performFetchTask);
+  });
 }
 
 export async function generateLinkedInExperienceSummary(

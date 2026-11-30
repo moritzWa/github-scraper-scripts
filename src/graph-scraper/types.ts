@@ -1,3 +1,4 @@
+import type { HardFilterResult } from "../config/arca-filters.js";
 import { NormalizedLocation } from "../utils/location.js";
 import {
   CompanyInsights,
@@ -69,6 +70,8 @@ export interface GraphUser {
   linkedinExperience?: LinkedInProfile | null;
   linkedinExperienceSummary?: string | null | undefined;
   currentCompanyInsights?: CompanyInsights | null;
+  arcaFilter?: HardFilterResult;
+  discovery?: { starRepos: number; prRepos: number; viaSearch: boolean; region: string };
   parentRatings?: Array<{ parent: string; rating: number }>;
   averageParentRating?: number;
   priority?: number;
@@ -140,6 +143,7 @@ export enum IgnoredReason {
   NOT_ACTIVE_ENOUGH_MONTHS = "NOT_ACTIVE_ENOUGH_MONTHS",
   WEEKDAY_CODER = "WEEKDAY_CODER",
   NO_REAL_NAME = "NO_REAL_NAME",
+  ARCA_FILTER = "ARCA_FILTER",
   ERROR_SCRAPING = "ERROR_SCRAPING",
   ERROR_SCRAPING_CONNECTIONS = "ERROR_SCRAPING_CONNECTIONS",
 }

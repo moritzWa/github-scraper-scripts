@@ -16,8 +16,9 @@ const mongoUri = process.env.MONGODB_URI || "mongodb://localhost:27017";
 const dbName = process.env.MONGODB_DB;
 
 // --- Configuration ---
-const BATCH_SIZE = 5;
-const MAX_DEPTH = 20;
+const CONCURRENCY = Number(process.env.CONCURRENCY ?? 6);
+const MAX_USERS = Number(process.env.MAX_USERS ?? Infinity); // pilot runs: stop after N users
+const MAX_DEPTH = Number(process.env.MAX_DEPTH ?? 20);
 const MIN_PRIORITY = 0; // effectively no floor - queue is gated by MIN_BEST_PARENT_RATING instead
 const MIN_BEST_PARENT_RATING = 50; // require at least one parent scored >= 50
 const STATS_INTERVAL = 10;
@@ -157,9 +158,40 @@ async function initializeDatabase(usersCol: Collection<DbGraphUser>) {
 }
 
 // --- Main Loop ---
+// Workers claim one pending user at a time (highest effective priority first) and keep going as
+// soon as they finish, instead of waiting for the slowest user of a fixed batch.
+function nextUserPipeline(): any[] {
+  return [
+    {
+      $match: {
+        status: "pending",
+        priority: { $gte: MIN_PRIORITY },
+        $or: [
+          { depth: { $lte: 1 } }, // seeds + their direct connections get a free pass
+          { "parentRatings.rating": { $gte: MIN_BEST_PARENT_RATING } },
+        ],
+      },
+    },
+    { $sort: { priority: -1 } },
+    { $limit: CANDIDATE_POOL_SIZE },
+    {
+      $addFields: {
+        _effectivePriority: {
+          $add: [
+            "$priority",
+            { $multiply: [{ $ifNull: [{ $max: "$parentRatings.rating" }, 0] }, MAX_PARENT_WEIGHT] },
+          ],
+        },
+      },
+    },
+    { $sort: { _effectivePriority: -1 } },
+    { $limit: 1 },
+  ];
+}
+
 async function main() {
   const client = new MongoClient(mongoUri, {
-    maxPoolSize: 10,
+    maxPoolSize: 20,
     serverSelectionTimeoutMS: 5000,
     socketTimeoutMS: 120000,
   });
@@ -170,125 +202,55 @@ async function main() {
   const edgesCol = db.collection("edges");
 
   await initializeDatabase(usersCol);
+  await printStats(usersCol);
 
-  let batchCount = 0;
+  let claimed = 0;
+  let stop = false;
+  let claimLock: Promise<unknown> = Promise.resolve();
 
-  while (true) {
-    batchCount++;
+  // Serialized so two workers never pick the same user.
+  const claimNext = (): Promise<DbGraphUser | null> => {
+    const run = claimLock.then(async () => {
+      if (stop || claimed >= MAX_USERS) return null;
+      const [next] = await usersCol.aggregate(nextUserPipeline()).toArray();
+      if (!next) return null;
+      const res = await usersCol.updateOne({ _id: next._id, status: "pending" } as any, { $set: { status: "processing" } });
+      if (res.modifiedCount === 0) return null;
+      claimed++;
+      return next as DbGraphUser;
+    });
+    claimLock = run.catch(() => {});
+    return run;
+  };
 
-    if (batchCount === 1 || batchCount % STATS_INTERVAL === 0) {
-      await printStats(usersCol);
-    }
-
-    // Fetch next batch: require at least one strong parent, then re-rank
-    // by effective priority that heavily weights the best parent's rating
-    const pendingUsers = await usersCol
-      .aggregate([
-        {
-          $match: {
-            status: "pending",
-            priority: { $gte: MIN_PRIORITY },
-            $or: [
-              { depth: { $lte: 1 } }, // seeds + their direct connections get a free pass
-              { "parentRatings.rating": { $gte: MIN_BEST_PARENT_RATING } },
-            ],
-          },
-        },
-        { $sort: { priority: -1 } },
-        { $limit: CANDIDATE_POOL_SIZE },
-        {
-          $addFields: {
-            _maxParentRating: {
-              $cond: [
-                {
-                  $and: [
-                    { $isArray: "$parentRatings" },
-                    { $gt: [{ $size: "$parentRatings" }, 0] },
-                  ],
-                },
-                { $max: "$parentRatings.rating" },
-                0,
-              ],
-            },
-          },
-        },
-        {
-          $addFields: {
-            _effectivePriority: {
-              $add: [
-                "$priority",
-                { $multiply: ["$_maxParentRating", MAX_PARENT_WEIGHT] },
-              ],
-            },
-          },
-        },
-        { $sort: { _effectivePriority: -1 } },
-        { $limit: BATCH_SIZE },
-      ])
-      .toArray();
-
-    if (pendingUsers.length === 0) {
-      await printStats(usersCol);
-      const parkedCount = await usersCol.countDocuments({
-        status: "pending",
-        $or: [
-          { priority: { $lt: MIN_PRIORITY } },
-          { priority: { $exists: false } },
-        ],
-      });
-      console.log(
-        `Queue empty. Scraping complete.${parkedCount > 0 ? ` (${parkedCount} users parked below priority threshold)` : ""}`
-      );
-      break;
-    }
-
-    const effPriorities = pendingUsers.map((u: any) => u._effectivePriority ?? u.priority ?? 0);
-    console.log(
-      `Batch ${batchCount}: ${pendingUsers.length} users ` +
-        `[priority ${Math.min(...effPriorities).toFixed(1)}-${Math.max(...effPriorities).toFixed(1)}] ` +
-        `(${pendingUsers.map((u) => u._id).join(", ")})`
-    );
-
-    // Mark as processing
-    await usersCol.updateMany(
-      { _id: { $in: pendingUsers.map((u) => u._id) } },
-      { $set: { status: "processing" } }
-    );
-
-    try {
-      await Promise.all(
-        pendingUsers.map((userDoc: any) =>
-          processUserFromBatch(
-            userDoc as DbGraphUser,
-            octokit,
-            usersCol,
-            edgesCol,
-            SCRAPER_CONFIG
-          )
-        )
-      );
-    } catch (err) {
-      if (err instanceof RapidAPICreditsExhaustedError) {
-        console.error(
-          "\nRapidAPI credits exhausted! Exiting gracefully..."
-        );
-        // Reset any remaining "processing" users back to "pending"
-        await usersCol.updateMany(
-          { status: "processing" },
-          { $set: { status: "pending" } }
-        );
-        await printStats(usersCol);
-        break;
+  async function worker(id: number) {
+    while (!stop) {
+      const userDoc = await claimNext();
+      if (!userDoc) return;
+      console.log(`[w${id}] ${userDoc._id} (depth ${userDoc.depth}, priority ${userDoc.priority?.toFixed?.(1) ?? "?"})`);
+      try {
+        await processUserFromBatch(userDoc, octokit, usersCol, edgesCol, SCRAPER_CONFIG);
+      } catch (err) {
+        if (err instanceof RapidAPICreditsExhaustedError) {
+          console.error("\nRapidAPI credits exhausted! Stopping gracefully...");
+          stop = true;
+          await usersCol.updateOne({ _id: userDoc._id } as any, { $set: { status: "pending" } });
+          return;
+        }
+        throw err;
       }
-      throw err;
+      if (claimed % STATS_INTERVAL === 0) await printStats(usersCol);
     }
-
-    if (global.gc) global.gc();
-    await new Promise((resolve) => setTimeout(resolve, 100));
   }
 
+  await Promise.all(Array.from({ length: CONCURRENCY }, (_, i) => worker(i + 1)));
+  await usersCol.updateMany({ status: "processing" }, { $set: { status: "pending" } });
+  await printStats(usersCol);
+  console.log(claimed >= MAX_USERS ? `Stopped after MAX_USERS=${MAX_USERS}.` : "Queue empty or stopped. Done.");
   await client.close();
-  console.log("Done.");
 }
 
-main().catch(console.error);
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
