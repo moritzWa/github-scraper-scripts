@@ -48,7 +48,7 @@ describe("evaluateHardFilters", () => {
   });
   it("skips new grads, long tenure shortfall, other cities and interns", () => {
     expect(evaluateHardFilters(profile({ educations: [{ school: "MIT", degree: "BS", field_of_study: "", date_range: "", start_year: "2022", end_year: "2026" }] }), NOW).skipReasons).toContain("student / new grad");
-    const recent = profile(); recent.experiences[0].start_year = 2026; recent.experiences[0].start_month = 6;
+    const recent = profile(); recent.experiences[0].title = "Software Engineer"; recent.experiences[0].start_year = 2026; recent.experiences[0].start_month = 6;
     expect(evaluateHardFilters(recent, NOW).skipReasons.join()).toMatch(/under 11 months/);
     expect(evaluateHardFilters(profile({ location: "Austin, Texas", city: "Austin", experiences: [{ ...profile().experiences[0], location: "Austin, TX" }] }), NOW).skipReasons.join()).toMatch(/location outside/);
     const intern = profile(); intern.experiences[0].title = "Software Engineer Intern";
@@ -84,6 +84,29 @@ describe("evaluateHardFilters", () => {
     const s = profile({ headline: "CS student @ NYU", experiences: [{ ...profile().experiences[0], is_current: false, end_year: 2024 }] });
     expect(evaluateHardFilters(s, NOW).skipReasons.join()).toMatch(/student/);
   });
+  it("only skips 'too senior' on an explicit grad year; an estimated one is a flag", () => {
+    const explicit = profile({ educations: [{ school: "Ohio State", degree: "BS", field_of_study: "", date_range: "", start_year: "2013", end_year: "2017" }] });
+    expect(evaluateHardFilters(explicit, NOW).skipReasons.join()).toMatch(/too senior \(9 years/);
+    const estimated = profile({ educations: [{ school: "CODE University", degree: "BS", field_of_study: "", date_range: "", start_year: "2013", end_year: "" }] });
+    const r = evaluateHardFilters(estimated, NOW);
+    expect(r.skipReasons.join()).not.toMatch(/too senior/);
+    expect(r.gradYearEstimated).toBe(true);
+    expect(r.flags.join()).toMatch(/years since undergrad \(grad year estimated\)/);
+  });
+  it("regression: a Moritz-like profile (estimated grad year, 3 months as Founding Eng at Stealth) is not skipped", () => {
+    const p = profile({
+      educations: [{ school: "CODE University of Applied Sciences", degree: "", field_of_study: "", date_range: "", start_year: "2013", end_year: "" }],
+      experiences: [{ company: "Stealth", title: "Founding Eng", location: "New York, NY", description: "", date_range: "", duration: "", start_month: 9, start_year: 2026, end_month: "", end_year: "", is_current: true, job_type: "" }],
+    });
+    const r = evaluateHardFilters(p, NOW);
+    expect(r.skipReasons).toEqual([]);
+    expect(r.flags.join()).toMatch(/founder\/founding role/);
+    expect(r.flags.join()).not.toMatch(/title may not be engineering/);
+  });
+  it("still applies the 11-month rule to non-founders", () => {
+    const p = profile(); p.experiences[0].title = "Software Engineer"; p.experiences[0].start_year = 2026; p.experiences[0].start_month = 8;
+    expect(evaluateHardFilters(p, NOW).skipReasons.join()).toMatch(/under 11 months/);
+  });
   it("exempts founders from tenure and flags January starts", () => {
     const f = profile(); f.experiences[0].title = "Co-founder & CTO"; f.experiences[0].start_year = 2026; f.experiences[0].start_month = 1;
     const r = evaluateHardFilters(f, NOW);
@@ -114,6 +137,7 @@ describe("helpers", () => {
   it("tiers by score fraction and demotes risky flags from A", () => {
     expect(assignTier(70, 100, [])).toBe("A");
     expect(assignTier(70, 100, ["location unknown: check manually"])).toBe("B");
+    expect(assignTier(70, 100, ["~9 years since undergrad (grad year estimated): check career history"])).toBe("B");
     expect(assignTier(45, 100, [])).toBe("C");
     expect(assignTier(20, 100, [])).toBeNull();
   });

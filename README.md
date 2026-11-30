@@ -34,6 +34,11 @@ npx tsx src/graph-scraper/scripts/refilter.ts              # re-run hard filters
 Each run prints API usage (LLM $, Serper queries, RapidAPI credits remaining) and appends it to `output/usage.jsonl`.
 RapidAPI is the binding budget: about 1.3 credits per scraped profile (LinkedIn enrich-lead is ~2 credits); company insights are fetched only after the hard filters pass.
 
+### Second-pass review and validation
+`npx tsx src/review/second-pass.ts --min 38 --budget 30` judges builder_signal, role_fit, ai_agent, talent_magnet, seniority and tech_stack for rated survivors from a GitHub dossier (top 5 own repos: README, language bytes, author commits, deps, markers; PRs to other repos) plus LinkedIn role text. Private work is UNKNOWN and keeps the pass-1 score. Hard filters, school/profile/stagnation bonuses and tier cut-offs stay deterministic. About $0.015 per candidate with gpt-4.1.
+`npx tsx src/graph-scraper/scripts/calibrate.ts moritzWa --linkedin <url>` / `--seeds` scores people outside the queue; `second-pass.ts --calibration` compares them with the survivors.
+`arca-export.ts --compare previous.csv` writes `<out>-changes.txt` (new / moved / dropped).
+
 ### Stargazers are gone: use ClickHouse
 GitHub's stargazers/watchers endpoints now return 404 (REST) or empty (GraphQL). The public ClickHouse playground
 (`play.clickhouse.com`, user `play`, table `github_events`) mirrors GH Archive with minute-level freshness, so

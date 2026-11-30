@@ -28,8 +28,9 @@ const GRAD_DEGREE = /\b(master|m\.?s\.?c?\b|m\.?eng|mba|ph\.?d|doctor|m\.?a\.?\b
 const UNDERGRAD_DEGREE = /\b(bachelor|b\.?s\.?c?\b|b\.?a\.?\b|a\.?b\.?\b|s\.?b\.?\b|b\.?eng|bsc|undergrad)/i;
 const NOT_UNDERGRAD_SCHOOL = /\\b(high school|secondary school|preparatory|prep school|academy|gymnasium|lyceum|bootcamp|boot camp|general assembly|flatiron|hack reactor|app academy|lambda school|codesmith|fullstack academy|coursera|udacity|udemy|edx|school of (the|science)|escola|colegio|liceo)\\b/i;
 const NON_SOFTWARE = /\b(mechanical|structural|civil|energy|chemical|electrical|hardware|manufacturing|process engineer|field engineer|sales engineer|solutions engineer|support engineer|quality engineer)\b/i;
-const SOFTWARE_TITLE = /\b(software|full[- ]?stack|front[- ]?end|back[- ]?end|swe|developer|member of technical staff|mts|founding engineer|founder|co-?founder|cto|engineer|ai engineer|ml engineer|machine learning|data engineer|technical)\b/i;
-const FOUNDER_TITLE = /\b(founder|co-?founder|cto|ceo|chief)\b/i;
+const SOFTWARE_TITLE = /\b(software|full[- ]?stack|front[- ]?end|back[- ]?end|swe|developer|member of technical staff|mts|founding eng(ineer)?|founder|co-?founder|cto|engineer|eng|ai engineer|ml engineer|machine learning|data engineer|technical|tech lead)\b/i;
+// "Founding Eng", "Founding Engineer", "Founding Software Engineer"... count like founders for the tenure rule.
+const FOUNDER_TITLE = /\b(founder|co-?founder|cto|ceo|chief|founding)\b/i;
 const STUDENT_HEADLINE = /\b(student|undergrad|candidate|intern)\b/i;
 
 // School is a bonus, not a filter: stellar engineers without a famous logo are still great.
@@ -43,6 +44,7 @@ export interface HardFilterResult {
   schoolLabel: string | null;
   schoolBonus: number; // MAX_SCHOOL_BONUS for a target undergrad, MASTERS_ONLY_SCHOOL_BONUS for a master's only, else 0
   gradYear: number | null;
+  gradYearEstimated: boolean; // LinkedIn omitted the year, so it was inferred (start year + 4 or first job)
   yoe: number | null;
   region: Region;
   role: string | null;
@@ -57,7 +59,7 @@ export function evaluateHardFilters(
   now: Date = new Date()
 ): HardFilterResult {
   const res: HardFilterResult = {
-    skipReasons: [], flags: [], school: null, schoolLabel: null, schoolBonus: 0, gradYear: null, yoe: null,
+    skipReasons: [], flags: [], school: null, schoolLabel: null, schoolBonus: 0, gradYear: null, gradYearEstimated: false, yoe: null,
     region: "UNKNOWN", role: null, company: null, startDate: null, monthsAtCompany: null, isFounder: false,
   };
   if (!li) { res.skipReasons.push("no LinkedIn profile found"); return res; }
@@ -86,7 +88,10 @@ export function evaluateHardFilters(
       const start = Number(undergrad.start_year) || null;
       const firstJob = Math.min(...exps.map((e) => e.start_year || 9999));
       res.gradYear = start ? start + 4 : firstJob < 9999 ? firstJob : null;
-      if (res.gradYear) res.flags.push(`grad year estimated as ${res.gradYear}`);
+      if (res.gradYear) {
+        res.gradYearEstimated = true;
+        res.flags.push(`grad year estimated as ${res.gradYear}`);
+      }
     }
     res.schoolLabel = targetSchool(undergrad.school);
   }
@@ -106,6 +111,7 @@ export function evaluateHardFilters(
     const firstJob = Math.min(...exps.filter((e) => !/intern/i.test(e.title ?? "")).map((e) => e.start_year || 9999));
     if (firstJob < 9999) {
       res.gradYear = firstJob;
+      res.gradYearEstimated = true;
       res.flags.push(`grad year estimated as ${firstJob} (first job)`);
     }
   }
@@ -114,7 +120,12 @@ export function evaluateHardFilters(
   if (res.gradYear) {
     res.yoe = year - res.gradYear;
     if (res.yoe <= 0) res.skipReasons.push("student / new grad");
-    else if (res.yoe > 6) res.skipReasons.push(`too senior (${res.yoe} years since undergrad)`);
+    else if (res.yoe > 6) {
+      // Only an explicit LinkedIn graduation year is trusted for a hard skip; an inferred one is a flag
+      // and the second-pass review judges the career history instead.
+      if (res.gradYearEstimated) res.flags.push(`~${res.yoe} years since undergrad (grad year estimated): check career history`);
+      else res.skipReasons.push(`too senior (${res.yoe} years since undergrad)`);
+    }
     else if (res.yoe === 6) res.flags.push("6 years since undergrad (edge of range)");
   } else res.flags.push("no graduation year: check YOE manually");
 
@@ -136,7 +147,10 @@ export function evaluateHardFilters(
       const m = cur.start_month || 1;
       res.startDate = `${cur.start_year}-${String(m).padStart(2, "0")}`;
       res.monthsAtCompany = (year - cur.start_year) * 12 + (now.getMonth() + 1 - m);
-      if (res.monthsAtCompany < 11 && !res.isFounder) res.skipReasons.push(`under 11 months at current company (${res.monthsAtCompany})`);
+      if (res.monthsAtCompany < 11) {
+        if (res.isFounder) res.flags.push(`only ${res.monthsAtCompany} months in current founder/founding role (11-month rule not applied)`);
+        else res.skipReasons.push(`under 11 months at current company (${res.monthsAtCompany})`);
+      }
       if (cur.start_month === 1 || !cur.start_month) res.flags.push("January/unknown start month: may be a placeholder");
     } else res.skipReasons.push("no start date for current role");
 
@@ -159,7 +173,7 @@ export function evaluateHardFilters(
 // Tiering on the total score: thresholds are fractions of the maximum possible score.
 export function assignTier(score: number, max: number, flags: string[]): "A" | "B" | "C" | null {
   const f = score / max;
-  const hasMajorFlag = flags.some((x) => /placeholder|check manually|no current role/.test(x));
+  const hasMajorFlag = flags.some((x) => /placeholder|check manually|no current role|check career history/.test(x));
   if (f >= 0.62 && !hasMajorFlag) return "A";
   if (f >= 0.5) return "B";
   if (f >= 0.4) return "C";

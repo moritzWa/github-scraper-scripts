@@ -115,6 +115,14 @@ export async function fetchLinkedInData(
     console.log(
       `[${user.login}] Found LinkedIn URL in profile data: ${linkedinUrl}`
     );
+    // Free snippet (location/company/education) for ~$0.001, before paying 2 credits for the full profile
+    const slug = linkedinUrl.match(/linkedin\.com\/in\/([^/?#]+)/i)?.[1];
+    if (slug && !user.linkedinExperience && !user.linkedinSnippet) {
+      const hit = await fetchLinkedInSearchHit(user, decodeURIComponent(slug));
+      if (hit && hit.url.toLowerCase().includes(slug.toLowerCase().replace(/\/$/, ""))) {
+        user.linkedinSnippet = parseLinkedInSnippet(hit.snippet, hit.title);
+      }
+    }
   }
 
   // A snippet that already shows a different city saves the paid profile lookup (the hard filter would drop it anyway)

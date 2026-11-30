@@ -5,7 +5,7 @@ import fs from "fs";
 import { MongoClient } from "mongodb";
 import { assignTier } from "../../config/arca-filters.js";
 import { companyConfig } from "../../config/company.js";
-import { loadDedupe } from "../../discovery/dedupe.js";
+import { loadDedupe, parseCsv } from "../../discovery/dedupe.js";
 
 dotenv.config();
 
@@ -19,6 +19,8 @@ const csvCell = (v: unknown) => {
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
 const yy = (y: number | null) => (y ? "'" + String(y).slice(2) : "");
+
+const finalScore = (u: any): number => u.secondPass?.rating2 ?? u.rating;
 
 async function main() {
   const client = new MongoClient(process.env.MONGODB_URI || "mongodb://127.0.0.1:27018");
@@ -44,16 +46,18 @@ async function main() {
     if (!hf) continue;
     if (dedupe.isKnown({ name: u.name, linkedin: u.linkedinUrl })) { skip("already sourced (after LinkedIn)"); continue; }
     if (/\barca\b/i.test(hf.company ?? "")) { skip("current Arca employee"); continue; }
-    const tier = assignTier(u.rating, MAX, hf.flags);
+    const tier = assignTier(finalScore(u), MAX, hf.flags);
     if (!tier) { skip("score below tier C"); continue; }
     rows.push({ u, hf, tier });
     if (hf.flags.some((f: string) => /check manually|placeholder|no current role|outdated/.test(f)))
       manual.push(`${u.name} (${u._id}): ${hf.flags.join("; ")}`);
   }
 
-  rows.sort((a, b) => b.u.rating - a.u.rating);
+  rows.sort((a, b) => finalScore(b.u) - finalScore(a.u));
   const reasonLine = (u: any) =>
-    Object.entries(u.criteriaScores ?? {})
+    u.secondPass?.review?.verdict
+      ? `${u.secondPass.review.verdict} [2nd pass ${u.secondPass.rating1}->${u.secondPass.rating2}, ${u.secondPass.review.confidence} confidence; fullstack ${u.secondPass.review.shipped_fullstack}, agent ${u.secondPass.review.agent_product}]`
+      : Object.entries(u.criteriaScores ?? {})
       .sort((a: any, b: any) => b[1] - a[1])
       .slice(0, 2)
       .map(([k]) => String(u.criteriaReasonings?.[k] ?? "").replace(/\s+/g, " ").slice(0, 110))
@@ -77,7 +81,7 @@ async function main() {
     for (const { u, hf } of group) {
       n++;
       const flags = hf.flags.length ? " Flags: " + hf.flags.join("; ") + "." : "";
-      md.push(`${n}. [${u.name}](${u.linkedinUrl}), ${hf.role} @ ${hf.company}, ${hf.schoolLabel ?? hf.school} ${yy(hf.gradYear)}, ${hf.region} (score ${u.rating}/${MAX}).${flags} ${reasonLine(u)}`);
+      md.push(`${n}. [${u.name}](${u.linkedinUrl}), ${hf.role} @ ${hf.company}, ${hf.schoolLabel ?? hf.school} ${yy(hf.gradYear)}, ${hf.region} (score ${finalScore(u)}/${MAX}).${flags} ${reasonLine(u)}`);
     }
   }
   md.push("\n## Skipped, by reason\n", ...Object.entries(skips).sort((a, b) => b[1] - a[1]).map(([r, c]) => `- ${c}: ${r}`));
@@ -93,6 +97,26 @@ async function main() {
     )
   );
   fs.writeFileSync(OUT + ".csv", csv.join("\n") + "\n");
+
+  // --compare <previous export csv>: who is new, who moved
+  const cmpIdx = process.argv.indexOf("--compare");
+  if (cmpIdx > 0) {
+    const [h, ...prev] = parseCsv(fs.readFileSync(process.argv[cmpIdx + 1], "utf8"));
+    const li = h.indexOf("linkedin_url"), ti = h.indexOf("tier"), ni = h.indexOf("name");
+    const before = new Map(prev.map((r) => [String(r[li]).toLowerCase().replace(/\/$/, ""), { tier: r[ti], name: r[ni] }]));
+    const lines: string[] = [];
+    for (const { u, hf, tier } of rows) {
+      const key = String(u.linkedinUrl).toLowerCase().replace(/\/$/, "");
+      const b = before.get(key);
+      const why = u.secondPass?.review?.verdict ?? hf.flags.join("; ");
+      if (!b) lines.push(`NEW ${tier}: ${u.name} (${hf.role} @ ${hf.company}) ${u.linkedinUrl} - ${why}`);
+      else if (b.tier !== tier) lines.push(`MOVED ${b.tier}->${tier}: ${u.name} ${u.linkedinUrl} - ${why}`);
+      before.delete(key);
+    }
+    for (const [k, b] of before) lines.push(`DROPPED ${b.tier}: ${b.name} ${k}`);
+    fs.writeFileSync(OUT + "-changes.txt", lines.join("\n") + "\n");
+    console.log(`\nChanges vs ${process.argv[cmpIdx + 1]}: ${lines.length}`);
+  }
   console.log(md.join("\n"));
   await client.close();
 }

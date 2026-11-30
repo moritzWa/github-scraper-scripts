@@ -203,7 +203,7 @@ export async function scrapeUser(
         console.log(`[${username}] Arca hard filter: ${hard.skipReasons.join("; ")}`);
         return { user: { ...user, status: "ignored", ignoredReason: IgnoredReason.ARCA_FILTER } };
       }
-      if (user.linkedinExperience && !user.currentCompanyInsights) {
+      if (user.linkedinExperience && !user.currentCompanyInsights && !process.env.SKIP_COMPANY_INSIGHTS) {
         user.currentCompanyInsights = await fetchCurrentEmployerInsights(user, usersCol);
       }
 
