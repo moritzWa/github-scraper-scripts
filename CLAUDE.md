@@ -1,5 +1,9 @@
 # GitHub Scraper - Project Guide
 
+## Arca mode
+
+Configured for Arca's Founding MTS search. Pipeline, stargazer workaround (ClickHouse) and commands are at the top of README.md. Hard filters: `src/config/arca-filters.ts`; scoring criteria and prompt: `src/config/company.ts`. Run `npm test` after touching filters.
+
 ## Build & Run
 
 - `npm run build` - compile TypeScript

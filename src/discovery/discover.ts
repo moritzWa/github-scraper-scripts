@@ -90,7 +90,10 @@ async function interestFor(logins: string[], repos: string[]): Promise<Map<strin
   return out;
 }
 
-const SEARCH_KEYWORDS = ["bioinformatics", "biotech", "healthcare", "genomics", "clinical", "health", "medical", "pharma", "biology", "life sciences"];
+const SEARCH_KEYWORDS = [
+  "bioinformatics", "biotech", "healthcare", "genomics", "clinical", "health", "medical", "pharma", "biology", "life sciences",
+  "healthtech", "digital health", "fhir", "founding engineer health", "ai agents healthcare", "medtech", "drug discovery startup", "founder biotech",
+];
 const SEARCH_LOCS = ["New York", "Brooklyn", "San Francisco"];
 
 async function searchCandidates(): Promise<string[]> {
@@ -102,6 +105,22 @@ async function searchCandidates(): Promise<string[]> {
       await new Promise((r) => setTimeout(r, 2200)); // search API: 30 req/min
     }
   return logins;
+}
+
+// GitHub-only proxy for "young product engineer at a startup" (the hard filters on LinkedIn data run later).
+const ENGINEER_BIO = /\b(engineer|developer|founder|co-?founder|cto|swe|software|full[- ]?stack|startup|founding|building|product)\b/i;
+const ACADEMIC_BIO = /\b(ph\.?d|professor|postdoc|post-doc|scientist|researcher|research (assistant|fellow|associate)|lecturer|faculty|lab\b|university|institute|hospital)\b/i;
+
+function profileFit(p: ProfileLite): number {
+  const text = `${p.bio ?? ""} ${p.company ?? ""}`;
+  let s = 0;
+  if (ENGINEER_BIO.test(text)) s += 4;
+  if (ACADEMIC_BIO.test(text)) s -= 8;
+  const y = new Date(p.createdAt).getFullYear();
+  if (y >= 2016) s += 2;
+  if (y < 2013) s -= 3;
+  if (p.company) s += 1;
+  return s;
 }
 
 const STUDENT = /\b(student|undergrad(uate)?|intern(ship)?|class of 20(2[5-9])|candidate for|ph\.?d\.? (student|candidate)|freshman|sophomore|junior at|senior at)\b/i;
@@ -162,14 +181,18 @@ async function main() {
     if (/arca/i.test(p.company ?? "")) { skip("current Arca employee"); continue; }
     const known = dedupe.isKnown({ name: p.name, linkedin: p.linkedin });
     if (known) { skip(`already sourced (${known})`); continue; }
-    const score = c.interest + (region === "NYC" ? 4 : region === "SF" ? 1 : 0) + (p.linkedin ? 1 : 0) + (p.twitter ? 0.5 : 0) + (p.isHireable ? 1 : 0);
+    // Location dominates (Arca is NYC-first); interest is capped so heavy starrers do not drown out locals.
+    const score = Math.min(c.interest, 10) + (region === "NYC" ? 10 : region === "SF" ? 5 : -2) + (p.linkedin ? 3 : 0) + (p.twitter ? 0.5 : 0) + (p.isHireable ? 1 : 0) + profileFit(p);
     kept.push({ ...c, p, region, score });
   }
   kept.sort((a, b) => b.score - a.score);
   console.log("skips:", skips);
   console.log(`kept ${kept.length}; NYC ${kept.filter((k) => k.region === "NYC").length}, SF ${kept.filter((k) => k.region === "SF").length}, unknown ${kept.filter((k) => k.region === "UNKNOWN").length}`);
 
-  const top = kept.slice(0, LIMIT);
+  // At most 15% of the shortlist may have an unknown location (LinkedIn resolves it later).
+  const unknownCap = Math.ceil(LIMIT * 0.15);
+  let unknownSeen = 0;
+  const top = kept.filter((k) => k.region !== "UNKNOWN" || ++unknownSeen <= unknownCap).slice(0, LIMIT);
   fs.writeFileSync(`${OUT}/candidates.json`, JSON.stringify({ skips, total: kept.length, top }, null, 1));
   console.log(top.slice(0, 15).map((t) => `${t.login} (${t.p.name}) ${t.region} score=${t.score} stars=${t.starRepos} prs=${t.prRepos} ${t.p.location ?? ""} | ${(t.p.bio ?? "").slice(0, 60)}`).join("\n"));
 

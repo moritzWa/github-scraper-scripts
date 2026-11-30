@@ -1,5 +1,39 @@
 # GitHub Scraper Scripts
 
+Graph-based developer sourcing. Currently configured for **Arca** (Founding Member of Technical Staff, NYC): candidates come from health / biotech / life-science GitHub communities, are enriched with LinkedIn, pass deterministic hard filters, then get LLM-scored.
+
+## Arca pipeline
+
+```text
+discover.ts  -> life-science repos (GitHub topics) -> ClickHouse stars + PR/issue openers
+             + GitHub user search (NYC/SF x health keywords)
+             -> GraphQL batch profile fetch (cached in output/profile-cache.json)
+             -> prefilter (region, real name, students, dedupe CSVs) -> seed Mongo (depth 1)
+scraper.ts   -> worker pool: GitHub profile -> LinkedIn (profile link, else Serper search + verify)
+             -> hard filters (src/config/arca-filters.ts) -> web research -> LLM score (company.ts)
+arca-export  -> tiers A/B/C markdown + CSV + skip counts + manual-check list
+```
+
+```bash
+npm run discover -- --limit 200 --seed          # build + seed the pool (needs local Mongo, MONGODB_URI)
+MAX_DEPTH=1 MAX_USERS=100 npm run scrape        # pilot: no crawling past the seeds, stop after 100 users
+npm run export-arca -- --out output/arca-pilot  # ranked list
+npm test
+```
+
+### Stargazers are gone: use ClickHouse
+GitHub's stargazers/watchers endpoints now return 404 (REST) or empty (GraphQL). The public ClickHouse playground
+(`play.clickhouse.com`, user `play`, table `github_events`) mirrors GH Archive with minute-level freshness, so
+`WatchEvent` rows are the star list. `src/discovery/clickhouse.ts` wraps it. Measured yields (sample of 200 each):
+stars give about 2-3% NYC/SF, PR/issue openers 2-3%, REST contributors 5%, forks 2%, user search by location + keyword 100%
+(but only 626 users). Location is the bottleneck, so the pool is the union, ranked by location first.
+
+Env: `SERPER_API_KEY` (LinkedIn URL search; Brave still works), `RAPIDAPI_KEY`, `OPENAI_API_KEY`, `GITHUB_ACCESS_TOKEN`
+(or `gh auth token`). Hard-filter and tier rules live in `src/config/arca-filters.ts`.
+
+---
+
+
 A graph-based developer network scraper that discovers and evaluates engineering talent by crawling GitHub connections. Fully configurable for any company's hiring criteria.
 
 ## Key Features

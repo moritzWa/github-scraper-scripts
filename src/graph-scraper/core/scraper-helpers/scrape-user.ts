@@ -1,6 +1,7 @@
 import { Octokit } from "@octokit/core";
 import { Collection } from "mongodb";
 import { fetchContributions } from "../../../utils/prime-scraper-api-utils.js";
+import { companyConfig } from "../../../config/company.js";
 import { evaluateHardFilters } from "../../../config/arca-filters.js";
 import { fetchUserEmailFromEvents } from "../../../utils/profile-data-fetchers.js";
 import { ContributionData, DbGraphUser, GraphUser, IgnoredReason } from "../../types.js";
@@ -47,7 +48,7 @@ async function calculateUserRating(user: GraphUser, webResearchInfo: any) {
   user.inferredLocation = ratingData.inferredLocation;
   user.ratedAt = new Date();
 
-  console.log(`[${user.login}] Rating: ${ratingData.score}/${ratingData.criteriaScores ? Object.keys(ratingData.criteriaScores).length * 3 : "?"}${ratingData.inferredLocation ? ` (${ratingData.inferredLocation})` : ""}`);
+  console.log(`[${user.login}] Rating: ${ratingData.score}/${companyConfig.maxTierSum}${ratingData.inferredLocation ? ` (${ratingData.inferredLocation})` : ""}`);
 }
 
 export async function scrapeUser(
