@@ -58,7 +58,8 @@ export async function scrapeUser(
   username: string,
   depth: number,
   bypassFilters: boolean = false,
-  usersCol?: Collection<DbGraphUser>
+  usersCol?: Collection<DbGraphUser>,
+  overrides: { linkedinUrl?: string } = {}
 ): Promise<{ user: GraphUser | null }> {
   try {
     console.log(
@@ -171,6 +172,8 @@ export async function scrapeUser(
           `[${username}] Fetched email: ${userEmail || "not found"}`
         );
       }
+
+      if (overrides.linkedinUrl) user.linkedinUrl = overrides.linkedinUrl;
 
       // Reuse LinkedIn / web research already paid for in an earlier run (re-queued users, retries)
       const prev = usersCol

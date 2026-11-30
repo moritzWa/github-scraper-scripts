@@ -28,7 +28,12 @@ export interface PrefilterResult {
 }
 
 // interest: life-science / peer-repo signal from ClickHouse (0 for users found via follow edges).
-export function prefilter(p: ProfileLite, interest: number, dedupe: DedupeIndex): PrefilterResult {
+export function prefilter(
+  p: ProfileLite,
+  interest: number,
+  dedupe: DedupeIndex,
+  source: { depth?: number; discoveredVia?: string } = {}
+): PrefilterResult {
   const region = regionOf(p.location);
   const res = (skip: string | null, score = 0): PrefilterResult => ({ skip, region, score });
   if (region === "OTHER") return res("location outside NYC/SF");
@@ -39,6 +44,8 @@ export function prefilter(p: ProfileLite, interest: number, dedupe: DedupeIndex)
   if (p.publicRepos < 3) return res("fewer than 3 public repos");
   // Dormant accounts: 75% of the users the 500-profile checkpoint dropped for low activity had <20 contributions/yr.
   if (p.lastPush !== undefined && (!p.lastPush || Date.now() - new Date(p.lastPush).getTime() > 400 * 864e5)) return res("no public push in the last year");
+  // Stage 1 outcomes (2,483 scraped): accounts created before 2013 gave 1 tiered profile in 419 (0.2%).
+  if (new Date(p.createdAt).getFullYear() < 2013) return res("GitHub account older than 2013");
   if (p.followers > 5000) return res("too famous (>5k followers)");
   if (/arca/i.test(p.company ?? "")) return res("current Arca employee");
   const known = dedupe.isKnown({ name: p.name, linkedin: p.linkedin });
@@ -46,6 +53,9 @@ export function prefilter(p: ProfileLite, interest: number, dedupe: DedupeIndex)
   // Location dominates (Arca is NYC-first); interest is capped so heavy starrers do not drown out locals.
   const score =
     Math.min(interest, 10) + (region === "NYC" ? 10 : region === "SF" ? 5 : -2) +
-    (p.linkedin ? 3 : 0) + (p.twitter ? 0.5 : 0) + (p.isHireable ? 1 : 0) + profileFit(p);
+    (p.linkedin ? 3 : 0) + (p.twitter ? 0.5 : 0) + (p.isHireable ? 1 : 0) + profileFit(p) +
+    // Stage 1 yield (tiered / scraped): bio search 10.6%, ClickHouse peers ~10%, seed followers 14%,
+    // but depth-2 "following" nodes only 1.4% (1,700 scraped). Queue them last.
+    (source.discoveredVia === "following" && (source.depth ?? 1) >= 2 ? -6 : 0);
   return res(null, score);
 }
