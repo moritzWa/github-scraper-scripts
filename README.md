@@ -39,6 +39,9 @@ RapidAPI is the binding budget: about 1.3 credits per scraped profile (LinkedIn 
 `npx tsx src/graph-scraper/scripts/calibrate.ts moritzWa --linkedin <url>` / `--seeds` scores people outside the queue; `second-pass.ts --calibration` compares them with the survivors.
 `arca-export.ts --compare previous.csv` writes `<out>-changes.txt` (new / moved / dropped).
 
+### Review lists and signals (export)
+`arca-export.ts --keep-review <csv with outreach_priority, moritz_notes, review_status>` keeps hand-entered review columns (merged by LinkedIn URL) and splits people into lists: **main** (A/B), **tier_c**, **revisit_later** (under 12 months at the current company; revisit date = start + 12 months), **unlikely_to_leave** (low mobility: founder of a growing or just-YC'd startup, hot company; capped at C) and **thin_evidence** (fails the public-GitHub evidence floor; capped at C). Extra columns: `life_sci_signal`/`life_sci_reason` (bonus, never a filter), `ml_tag` (ml_leaning / fullstack / infra / mixed, informational), `moritz_connection` (1st-degree match from Connections.csv). Logic lives in `src/review/signals.ts`, `classify.ts` and `src/config/mobility.ts`. Tenure counts from the start of the stint at the same company (promotions are not new jobs).
+
 ### Stargazers are gone: use ClickHouse
 GitHub's stargazers/watchers endpoints now return 404 (REST) or empty (GraphQL). The public ClickHouse playground
 (`play.clickhouse.com`, user `play`, table `github_events`) mirrors GH Archive with minute-level freshness, so

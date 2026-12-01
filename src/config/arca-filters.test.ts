@@ -54,6 +54,22 @@ describe("evaluateHardFilters", () => {
     const intern = profile(); intern.experiences[0].title = "Software Engineer Intern";
     expect(evaluateHardFilters(intern, NOW).skipReasons).toContain("internship, not full-time");
   });
+  it("never treats a high school or bootcamp as the undergrad, even when it is the only school", () => {
+    const only = profile({ educations: [{ school: "Stuyvesant High School", degree: "", field_of_study: "", date_range: "", start_year: "2003", end_year: "2007" }] });
+    const r = evaluateHardFilters(only, NOW);
+    expect(r.school).toBeNull();
+    expect(r.flags.join()).toMatch(/School: none on LinkedIn/);
+    const boot = profile({ educations: [{ school: "Hack Reactor", degree: "", field_of_study: "", date_range: "", start_year: "2021", end_year: "2021" }, { school: "Ohio State", degree: "BS", field_of_study: "", date_range: "", start_year: "2018", end_year: "2022" }] });
+    expect(evaluateHardFilters(boot, NOW).school).toBe("Ohio State");
+  });
+  it("skips an estimated grad year more than 10 years back but only flags 7-10", () => {
+    const old = profile({ educations: [{ school: "Rutgers University", degree: "BS", field_of_study: "", date_range: "", start_year: "2009", end_year: "" }] });
+    expect(evaluateHardFilters(old, NOW).skipReasons.join()).toMatch(/too senior \(~/);
+    const mid = profile({ educations: [{ school: "Rutgers University", degree: "BS", field_of_study: "", date_range: "", start_year: "2013", end_year: "" }] });
+    const r = evaluateHardFilters(mid, NOW);
+    expect(r.skipReasons).toEqual([]);
+    expect(r.flags.join()).toMatch(/check career history/);
+  });
   it("ignores high schools and bootcamps when finding the undergrad", () => {
     const p = profile({ educations: [
       { school: "Stuyvesant High School", degree: "", field_of_study: "", date_range: "", start_year: "2015", end_year: "2019" },
@@ -106,6 +122,23 @@ describe("evaluateHardFilters", () => {
   it("still applies the 11-month rule to non-founders", () => {
     const p = profile(); p.experiences[0].title = "Software Engineer"; p.experiences[0].start_year = 2026; p.experiences[0].start_month = 8;
     expect(evaluateHardFilters(p, NOW).skipReasons.join()).toMatch(/under 11 months/);
+  });
+  it("counts tenure from the start of the stint at the same company (promotions are not new jobs)", () => {
+    const exp = (title: string, sm: number, sy: number, em: number | string, ey: number | string, cur: boolean) => ({ company: "Owner.com", title, location: "New York, NY", description: "", date_range: "", duration: "", start_month: sm, start_year: sy, end_month: em, end_year: ey, is_current: cur, job_type: "" });
+    const promoted = profile({ experiences: [exp("Senior Software Engineer", 9, 2026, "", "", true), exp("Software Engineer", 2, 2025, 9, 2026, false)] });
+    const r = evaluateHardFilters(promoted, NOW);
+    expect(r.startDate).toBe("2025-02");
+    expect(r.monthsAtCompany).toBe(21);
+    expect(r.skipReasons.join()).not.toMatch(/under 11 months/);
+  });
+  it("treats a zero-length recent role as the current one (promotion artifact) and reports the stint tenure", () => {
+    const exp = (title: string, sm: number, sy: number, em: number, ey: number) => ({ company: "Owner.com", title, location: "New York, NY", description: "", date_range: "", duration: "", start_month: sm, start_year: sy, end_month: em, end_year: ey, is_current: false, job_type: "" });
+    const p = profile({ experiences: [exp("Senior Software Engineer", 9, 2026, 9, 2026), exp("Software Engineer", 2, 2026, 9, 2026)] });
+    const r = evaluateHardFilters(p, NOW);
+    expect(r.company).toBe("Owner.com");
+    expect(r.startDate).toBe("2026-02");
+    expect(r.monthsAtCompany).toBe(9);
+    expect(r.skipReasons.join()).toMatch(/under 11 months at current company \(9\)/);
   });
   it("exempts founders from tenure and flags January starts", () => {
     const f = profile(); f.experiences[0].title = "Co-founder & CTO"; f.experiences[0].start_year = 2026; f.experiences[0].start_month = 1;

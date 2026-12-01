@@ -26,7 +26,7 @@ export function targetSchool(name?: string | null): string | null {
 
 const GRAD_DEGREE = /\b(master|m\.?s\.?c?\b|m\.?eng|mba|ph\.?d|doctor|m\.?a\.?\b|mph|msc|ms\b)/i;
 const UNDERGRAD_DEGREE = /\b(bachelor|b\.?s\.?c?\b|b\.?a\.?\b|a\.?b\.?\b|s\.?b\.?\b|b\.?eng|bsc|undergrad)/i;
-const NOT_UNDERGRAD_SCHOOL = /\\b(high school|secondary school|preparatory|prep school|academy|gymnasium|lyceum|bootcamp|boot camp|general assembly|flatiron|hack reactor|app academy|lambda school|codesmith|fullstack academy|coursera|udacity|udemy|edx|school of (the|science)|escola|colegio|liceo)\\b/i;
+const NOT_UNDERGRAD_SCHOOL = /\b(high school|secondary school|prep school|preparatory school|gymnasium|lyceum|bootcamp|boot camp|general assembly|flatiron school|hack reactor|app academy|lambda school|codesmith|fullstack academy|springboard|le wagon|coursera|udacity|udemy|edx|level up in tech|escola t[eé]cnica|colegio|liceo)\b/i;
 const NON_SOFTWARE = /\b(mechanical|structural|civil|energy|chemical|electrical|hardware|manufacturing|process engineer|field engineer|sales engineer|solutions engineer|support engineer|quality engineer)\b/i;
 const SOFTWARE_TITLE = /\b(software|full[- ]?stack|front[- ]?end|back[- ]?end|swe|developer|member of technical staff|mts|founding eng(ineer)?|founder|co-?founder|cto|engineer|eng|ai engineer|ml engineer|machine learning|data engineer|technical|tech lead)\b/i;
 // "Founding Eng", "Founding Engineer", "Founding Software Engineer"... count like founders for the tenure rule.
@@ -34,6 +34,7 @@ const FOUNDER_TITLE = /\b(founder|co-?founder|cto|ceo|chief|founding)\b/i;
 const STUDENT_HEADLINE = /\b(student|undergrad|candidate|intern)\b/i;
 
 // School is a bonus, not a filter: stellar engineers without a famous logo are still great.
+export const MAX_ESTIMATED_YOE = 10;
 export const MAX_SCHOOL_BONUS = 9;
 export const MASTERS_ONLY_SCHOOL_BONUS = 4;
 
@@ -144,7 +145,9 @@ export function evaluateHardFilters(
     else if (res.yoe > 6) {
       // Only an explicit LinkedIn graduation year is trusted for a hard skip; an inferred one is a flag
       // and the second-pass review judges the career history instead.
-      if (res.gradYearEstimated) res.flags.push(`~${res.yoe} years since undergrad (grad year estimated): check career history`);
+      // A first-job estimate is a lower bound, and anything past 10 years is too senior whatever the career history says.
+      if (res.gradYearEstimated && res.yoe > MAX_ESTIMATED_YOE) res.skipReasons.push(`too senior (~${res.yoe} years since first job/degree start, year estimated)`);
+      else if (res.gradYearEstimated) res.flags.push(`~${res.yoe} years since undergrad (grad year estimated): check career history`);
       else res.skipReasons.push(`too senior (${res.yoe} years since undergrad)`);
     }
     else if (res.yoe === 6) res.flags.push("6 years since undergrad (edge of range)");
@@ -157,7 +160,13 @@ export function evaluateHardFilters(
 
   // --- current role
   // is_current is sometimes unset on the live role: fall back to the newest role with no end date.
-  const cur = exps.find((e) => e.is_current) ?? exps.find((e) => !e.end_year && !e.end_month && e.start_year) ?? null;
+  const monthIdx = (y: number | string, m: number | string) => (Number(y) || 0) * 12 + (Number(m) || 1);
+  const nowIdx = monthIdx(year, now.getMonth() + 1);
+  // LinkedIn data sometimes marks a freshly promoted role as ended in the month it started
+  // ("Sep 2026 - Sep 2026", is_current false): treat a zero-length role that ended within 3 months as ongoing.
+  const promotionArtifact = () =>
+    exps.find((e) => e.start_year && e.end_year && monthIdx(e.start_year, e.start_month) === monthIdx(e.end_year, e.end_month) && nowIdx - monthIdx(e.end_year, e.end_month) <= 3) ?? null;
+  const cur = exps.find((e) => e.is_current) ?? exps.find((e) => !e.end_year && !e.end_month && e.start_year) ?? promotionArtifact();
   if (!cur) {
     res.flags.push("no current role listed (between roles / stealth?)");
   } else {
@@ -165,9 +174,22 @@ export function evaluateHardFilters(
     res.company = cur.company || null;
     res.isFounder = FOUNDER_TITLE.test(cur.title ?? "");
     if (cur.start_year) {
+      // Tenure counts from the first role of the continuous stint at the same company (promotions are not new jobs).
+      const same = (e: typeof cur) => (e.company ?? "").toLowerCase().replace(/[^a-z0-9]/g, "") === (cur.company ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      let startIdx = monthIdx(cur.start_year, cur.start_month || 1);
+      for (let moved = true; moved; ) {
+        moved = false;
+        for (const e of exps) {
+          if (!e.start_year || !same(e)) continue;
+          const s = monthIdx(e.start_year, e.start_month || 1);
+          const end = e.end_year ? monthIdx(e.end_year, e.end_month) : nowIdx;
+          if (s < startIdx && end >= startIdx - 3) { startIdx = s; moved = true; }
+        }
+      }
+      const sy = Math.floor((startIdx - 1) / 12), sm = startIdx - sy * 12;
+      res.startDate = `${sy}-${String(sm).padStart(2, "0")}`;
+      res.monthsAtCompany = nowIdx - startIdx;
       const m = cur.start_month || 1;
-      res.startDate = `${cur.start_year}-${String(m).padStart(2, "0")}`;
-      res.monthsAtCompany = (year - cur.start_year) * 12 + (now.getMonth() + 1 - m);
       if (res.monthsAtCompany < 11) {
         if (res.isFounder) res.flags.push(`only ${res.monthsAtCompany} months in current founder/founding role (11-month rule not applied)`);
         else res.skipReasons.push(`under 11 months at current company (${res.monthsAtCompany})`);

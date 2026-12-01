@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mobility } from "./mobility.js";
+import { mobility, ycBatchYear } from "./mobility.js";
 
 describe("mobility", () => {
   it("is high for stealth or no current role", () => {
@@ -14,5 +14,23 @@ describe("mobility", () => {
     expect(mobility({ company: "BigCo", role: "SWE", hireability: 3 }).level).toBe("high");
     expect(mobility({ company: "Rogo", role: "SWE", hireability: 0 }).level).toBe("low");
     expect(mobility({ company: "X", role: "SWE", hireability: 2 }).level).toBe("medium");
+  });
+  it("detects YC batches and treats recent YC founders as low mobility", () => {
+    expect(ycBatchYear("Co-founder @ Epsilab (YC S26)")).toBe(2026);
+    expect(ycBatchYear("backed by Y Combinator")).toBe(0);
+    expect(ycBatchYear("Building tools")).toBeNull();
+    expect(mobility({ company: "Epsilab", role: "Co-Founder", isFounder: true, hireability: 2, ycText: "Epsilab (YC S26)", now: new Date("2026-11-30") }).level).toBe("low");
+    expect(mobility({ company: "OldCo", role: "Co-Founder", isFounder: true, hireability: 3, ycText: "YC W19", now: new Date("2026-11-30") }).note).not.toMatch(/YC/);
+  });
+  it("does not call a flat-headcount 20-person founder company growing", () => {
+    expect(mobility({ company: "Fari", role: "Co-Founder and CTO", isFounder: true, hireability: 2, startYear: 2025, insights: { employeeCount: 20, headcountGrowth1y: 0, headcountGrowth6m: 0, foundedYear: 2025 } }).level).toBe("medium");
+  });
+  it("does not treat a founding engineer at a growing startup as a tied-down founder", () => {
+    expect(mobility({ company: "Rubie", role: "Founding Engineer", isFounder: true, hireability: 2, insights: { employeeCount: 40, headcountGrowth1y: 150, headcountGrowth6m: 40, foundedYear: 2024 } }).level).toBe("medium");
+  });
+  it("labels explosive growth", () => {
+    const m = mobility({ company: "Cardboard", role: "Co-Founder & CTO", isFounder: true, hireability: 0, insights: { employeeCount: 33, headcountGrowth1y: 1000, headcountGrowth6m: 267, foundedYear: 2025 } });
+    expect(m.level).toBe("low");
+    expect(m.note).toMatch(/\+1000%/);
   });
 });

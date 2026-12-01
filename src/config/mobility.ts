@@ -5,6 +5,17 @@ export type Mobility = "high" | "medium" | "low";
 export const MOBILITY_RANK: Record<Mobility, number> = { high: 0, medium: 1, low: 2 };
 
 const STEALTH = /\b(stealth|independent|self[- ]employed|freelance|consultant|sabbatical|building something)\b/i;
+// "Y Combinator", "YC W24", "(YC S26)", "YC '26"
+const YC_RE = /\b(?:y\s?combinator|yc\s?([swxf])\s?'?(\d{2})\b|\(yc\)|yc[- ]backed|yc\s?'(\d{2}))/i;
+
+// Returns the YC batch year (e.g. 2026) when the text names a Y Combinator company, 0 when YC is named
+// without a batch, null when it is not mentioned.
+export function ycBatchYear(text: string): number | null {
+  const m = text.match(YC_RE);
+  if (!m) return null;
+  const yy = m[2] ?? m[3];
+  return yy ? 2000 + Number(yy) : 0;
+}
 
 export interface MobilityInput {
   hireability?: number; // LLM tier 0-3 (3 = gettable)
@@ -13,17 +24,32 @@ export interface MobilityInput {
   isFounder?: boolean;
   startYear?: number | null;
   insights?: { foundedYear?: number | null; employeeCount?: number | null; headcountGrowth6m?: number | null; headcountGrowth1y?: number | null } | null;
+  ycText?: string; // company/role/headline/bio text that may name a YC batch
+  now?: Date;
 }
 
-export function mobility(i: MobilityInput): { level: Mobility; note: string } {
+export interface MobilityResult {
+  level: Mobility;
+  note: string;
+  // true when low mobility comes from the company itself (founder of a growing/YC startup), not from a recent start date
+  structural?: boolean;
+}
+
+export function mobility(i: MobilityInput): MobilityResult {
   if (!i.company && !i.role) return { level: "high", note: "no current role listed (between roles / stealth?)" };
   if (STEALTH.test(`${i.company ?? ""} ${i.role ?? ""}`)) return { level: "high", note: "stealth / independent" };
-  const stagnation = computeStagnationBonus(i.insights, i.startYear ?? null, !!i.isFounder);
+  const year = (i.now ?? new Date()).getFullYear();
+  // Real founders only: a "founding engineer" at a growing startup is not tied to it like a (co-)founder or CTO
+  const founder = !!i.isFounder && /\b(founder|co-?founder|cto|ceo|chief|owner)\b/i.test(i.role ?? "");
+  const yc = i.ycText ? ycBatchYear(i.ycText) : null;
+  if (founder && yc != null && (yc === 0 || yc >= year - 2)) return { level: "low", structural: true, note: `founder at a recently funded YC company${yc ? ` (batch ${yc})` : ""}` };
+  const stagnation = computeStagnationBonus(i.insights, i.startYear ?? null, founder);
   if (stagnation >= 3) return { level: "high", note: "small or stagnant company" };
   const g1 = i.insights?.headcountGrowth1y ?? null;
   const g6 = i.insights?.headcountGrowth6m ?? null;
-  const growing = (g1 != null && g1 > 10) || (g6 != null && g6 > 5) || ((i.insights?.employeeCount ?? 0) > 15 && (g1 ?? 0) >= 0);
-  if (i.isFounder && growing) return { level: "low", note: "founder of a growing startup" };
+  // Growth must be measured: a 20-person company with flat headcount (0% / 0%) is not growing.
+  const growing = (g1 != null && g1 > 10) || (g6 != null && g6 > 5);
+  if (founder && growing) return { level: "low", structural: true, note: g1 != null && g1 > 100 ? `founder of a fast-growing startup (headcount +${g1}% in 1y)` : "founder of a growing startup" };
   const h = i.hireability;
   if (h == null) return { level: "medium", note: "no mobility data" };
   if (h <= 1) return { level: "low", note: "hot company, honeymoon or senior founder" };
