@@ -14,7 +14,7 @@ async function main() {
   await client.connect();
   const users = client.db(process.env.MONGODB_DB).collection<any>("users");
   const pending = await users
-    .find({ status: "pending", depth: { $gte: 1 }, prescreened: { $ne: true } }, { projection: { _id: 1, discovery: 1, depth: 1, discoveredVia: 1, xaiStream: 1 } })
+    .find({ status: "pending", depth: { $gte: 1 }, prescreened: { $ne: true } }, { projection: { _id: 1, discovery: 1, depth: 1, discoveredVia: 1, xaiStream: 1, quadStream: 1, quadDistance: 1 } })
     .toArray();
   console.log(`pending to prescreen: ${pending.length}`);
   const profiles = await cachedProfiles(pending.map((u) => u._id));
@@ -31,7 +31,9 @@ async function main() {
     } else {
       kept++;
       // xAI stream: source-based base priority (peers of seeds' repos and followers beat following edges)
-      const base = !u.xaiStream ? 0 : u.discovery?.mode === "xai-peers" ? 600 : u.discoveredVia === "coauthor" ? 650 : u.discoveredVia === "followers" ? 550 : u.discoveredVia === "following" ? 300 : 0;
+      const qd = u.quadDistance ?? u.depth ?? 1;
+      const quadBase = u.discovery?.mode === "quad-peers" ? 600 : u.discoveredVia === "followers" ? 550 - 100 * (qd - 1) : u.discoveredVia === "following" ? 400 - 100 * (qd - 1) : 300;
+      const base = u.quadStream ? quadBase : !u.xaiStream ? 0 : u.discovery?.mode === "xai-peers" ? 600 : u.discoveredVia === "coauthor" ? 650 : u.discoveredVia === "followers" ? 550 : u.discoveredVia === "following" ? 300 : 0;
       ops.push({ updateOne: { filter: { _id: u._id }, update: { $set: { priority: r.score + base, prescreened: true, "discovery.region": r.region } } } });
     }
   }

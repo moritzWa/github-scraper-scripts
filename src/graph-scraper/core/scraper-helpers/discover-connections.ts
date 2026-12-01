@@ -47,7 +47,7 @@ export async function discoverConnectionsPageByPage(
   usersCol: Collection<DbGraphUser>,
   edgesCol: Collection<any>,
   grandparentRating?: number,
-  xai?: { stream: boolean; seedParent: boolean; maxPages?: number }
+  xai?: { stream: boolean; seedParent: boolean; maxPages?: number; quad?: { path: string[]; distance: number } }
 ) {
   const childDepth = depth + 1;
   const childPriority = computePriority(
@@ -85,6 +85,7 @@ export async function discoverConnectionsPageByPage(
                 update: {
                   $setOnInsert: {
                     ...(xai?.stream ? { xaiStream: true } : {}),
+                    ...(xai?.quad ? { quadStream: true, quadPath: xai.quad.path } : {}),
                     _id: newUsername,
                     status: "pending" as const,
                     depth: childDepth,
@@ -92,12 +93,14 @@ export async function discoverConnectionsPageByPage(
                     scrapedConnections: { followers: false, following: false },
                   },
                   $max: { priority: childPriority },
+                  ...(xai?.quad ? { $min: { quadDistance: xai.quad.distance } } : {}),
                   $addToSet: {
                     parentRatings: {
                       parent: parentUsername,
                       rating: parentRating,
                     },
                     ...(xai?.seedParent ? { xaiParents: parentUsername } : {}),
+                    ...(xai?.quad ? { quadParents: parentUsername } : {}),
                   },
                 },
                 upsert: true,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evidenceFloor, lifeSciSignal, mlTag } from "./signals.js";
+import { connectionsAtCompany, evidenceFloor, lifeSciSignal, mlTag } from "./signals.js";
 
 const repo = (name: string, over: any = {}) => ({ name, description: null, stars: 0, commitsLast12m: 0, languages: {}, markers: [], deps: [], readme: "", ...over });
 
@@ -40,6 +40,19 @@ describe("mlTag", () => {
   });
   it("is mixed without evidence", () => {
     expect(mlTag({}).tag).toBe("mixed");
+  });
+});
+
+describe("connectionsAtCompany", () => {
+  it("lists Moritz's connections at the same company, ignoring tiny names and the person itself", () => {
+    const m = new Map<string, any>([
+      ["a", { name: "Ann A", company: "Quadrillion", connectedOn: "", position: "" }],
+      ["b", { name: "Bob B", company: "Quadrillion Inc.", connectedOn: "", position: "" }],
+      ["c", { name: "Cy C", company: "Acme", connectedOn: "", position: "" }],
+    ]);
+    expect(connectionsAtCompany(m, "Quadrillion").sort()).toEqual(["Ann A", "Bob B"]);
+    expect(connectionsAtCompany(m, "Quadrillion", "a")).toEqual(["Bob B"]);
+    expect(connectionsAtCompany(m, "AI")).toEqual([]);
   });
 });
 

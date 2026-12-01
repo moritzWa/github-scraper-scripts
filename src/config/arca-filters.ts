@@ -191,9 +191,10 @@ export function evaluateHardFilters(
       res.startDate = `${sy}-${String(sm).padStart(2, "0")}`;
       res.monthsAtCompany = nowIdx - startIdx;
       const m = cur.start_month || 1;
+      // Just joined is a visible flag (and a mobility note), not a skip: the person stays in the main list by quality.
       if (res.monthsAtCompany < 11) {
-        if (res.isFounder) res.flags.push(`only ${res.monthsAtCompany} months in current founder/founding role (11-month rule not applied)`);
-        else res.skipReasons.push(`under 11 months at current company (${res.monthsAtCompany})`);
+        const when = `joined ${res.startDate}, ${res.monthsAtCompany} month${res.monthsAtCompany === 1 ? "" : "s"}`;
+        res.flags.push(res.isFounder ? `${when} in current founder/founding role` : `${when} at current company (just joined)`);
       }
       if (cur.start_month === 1 || !cur.start_month) res.flags.push("January/unknown start month: may be a placeholder");
     } else res.skipReasons.push("no start date for current role");

@@ -17,6 +17,7 @@ export async function chQuery<T = any[]>(sql: string): Promise<T[]> {
 const quote = (repos: string[]) => repos.map((r) => `'${r.replace(/'/g, "")}'`).join(",");
 
 export interface ActorScore {
+  repo?: string; // one of the matching repos (path evidence)
   login: string;
   repoCount: number;
   events: number;
@@ -28,8 +29,8 @@ export async function stargazersOfRepos(
   opts: { minRepos?: number; sinceYears?: number; limit?: number } = {}
 ): Promise<ActorScore[]> {
   const { minRepos = 2, sinceYears = 3, limit = 20000 } = opts;
-  const rows = await chQuery<[string, number, number]>(`
-    SELECT actor_login, uniqExact(repo_name) AS repos, count() AS events
+  const rows = await chQuery<[string, number, number, string]>(`
+    SELECT actor_login, uniqExact(repo_name) AS repos, count() AS events, any(repo_name) AS repo
     FROM github_events
     WHERE event_type = 'WatchEvent'
       AND repo_name IN (${quote(repos)})
@@ -39,7 +40,7 @@ export async function stargazersOfRepos(
     HAVING repos >= ${minRepos}
     ORDER BY repos DESC, events DESC
     LIMIT ${limit}`);
-  return rows.map(([login, repoCount, events]) => ({ login, repoCount: Number(repoCount), events: Number(events) }));
+  return rows.map(([login, repoCount, events, repo]) => ({ login, repoCount: Number(repoCount), events: Number(events), repo }));
 }
 
 // Users who opened PRs / issues against the given repos (stronger signal than a star).
@@ -48,8 +49,8 @@ export async function contributorsOfRepos(
   opts: { minRepos?: number; sinceYears?: number; limit?: number } = {}
 ): Promise<ActorScore[]> {
   const { minRepos = 1, sinceYears = 3, limit = 20000 } = opts;
-  const rows = await chQuery<[string, number, number]>(`
-    SELECT actor_login, uniqExact(repo_name) AS repos, count() AS events
+  const rows = await chQuery<[string, number, number, string]>(`
+    SELECT actor_login, uniqExact(repo_name) AS repos, count() AS events, any(repo_name) AS repo
     FROM github_events
     WHERE event_type IN ('PullRequestEvent','IssuesEvent')
       AND action = 'opened'
@@ -60,5 +61,5 @@ export async function contributorsOfRepos(
     HAVING repos >= ${minRepos}
     ORDER BY repos DESC, events DESC
     LIMIT ${limit}`);
-  return rows.map(([login, repoCount, events]) => ({ login, repoCount: Number(repoCount), events: Number(events) }));
+  return rows.map(([login, repoCount, events, repo]) => ({ login, repoCount: Number(repoCount), events: Number(events), repo }));
 }

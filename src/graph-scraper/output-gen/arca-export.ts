@@ -60,31 +60,19 @@ async function main() {
   const review = loadReview(arg("keep-review"));
   const connections = loadConnections();
 
-  const all = await users.find({ status: { $in: ["processed", "ignored"] }, depth: { $gte: 1 } }).toArray();
+  // depth >= 1 discoveries, plus scored xAI alumni (depth-0 seeds that were rated, and LinkedIn-only ex-xAI) and scored Quadrillion seeds
+  const all = await users.find({ status: { $in: ["processed", "ignored"] }, $or: [{ depth: { $gte: 1 } }, { xaiNoGh: true }, { quadSeed: true }, { xaiSeed: true, ratingReasoning: { $ne: "seed (not scored)" } }] }).toArray();
   const skips: Record<string, number> = {};
   const skip = (r: string) => { skips[r] = (skips[r] ?? 0) + 1; };
   const manual: string[] = [];
   const rows: any[] = [];
-  const revisitUnscored: any[] = [];
-  const tenureOnly = (u: any) => (u.arcaFilter?.skipReasons ?? []).length > 0 && u.arcaFilter.skipReasons.every((r: string) => /^under 11 months/.test(r));
 
   for (const u of all) {
     if (u.status === "ignored") {
-      const rated = u.rating != null && u.secondPass;
-      // Rated people who now fail only the tenure rule stay in the export as "revisit later"
-      if (u.ignoredReason === "ARCA_FILTER" && tenureOnly(u)) {
-        if (rated) { /* falls through to the scored path below */ }
-        else {
-          if (!dedupe.isKnown({ name: u.name, linkedin: u.linkedinUrl })) revisitUnscored.push(u);
-          skip("under 11 months at current company (unscored; see revisit list)");
-          continue;
-        }
-      } else {
-        if (u.ignoredReason === "ARCA_FILTER") for (const r of u.arcaFilter?.skipReasons ?? ["arca filter"]) skip(r.replace(/\(.*\)/, "").trim());
-        else if (u.ignoredReason === "PRESCREEN") skip("prescreen: " + u.prescreenReason);
-        else skip("github prefilter: " + u.ignoredReason);
-        continue;
-      }
+      if (u.ignoredReason === "ARCA_FILTER") for (const r of u.arcaFilter?.skipReasons ?? ["arca filter"]) skip(r.replace(/\(.*\)/, "").trim());
+      else if (u.ignoredReason === "PRESCREEN") skip("prescreen: " + u.prescreenReason);
+      else skip("github prefilter: " + u.ignoredReason);
+      continue;
     }
     if (u.rating == null) { manual.push(`${u._id}: processed without a rating`); continue; }
     const hf = u.arcaFilter;
@@ -133,7 +121,7 @@ async function main() {
     const flags = hf.flags.length ? " Flags: " + hf.flags.join("; ") + "." : "";
     const conn = r.conn ? " Moritz: " + r.conn + "." : "";
     const rv = r.review.outreach_priority || r.review.moritz_notes ? ` Review: ${r.review.outreach_priority ?? ""} ${r.review.moritz_notes ?? ""}` : "";
-    return `${n}. [${u.name}](${u.linkedinUrl}), ${hf.role} @ ${hf.company}, ${hf.schoolLabel ?? hf.school} ${yy(hf.gradYear)}, ${hf.region} (score ${r.score}/${MAX}; mobility ${r.mob.level}: ${r.mob.note}; ${r.ml.tag}; life-sci ${lifeCell(r)}${r.life.level ? ": " + r.life.reason : ""}${r.revisit ? "; revisit after " + r.revisit : ""}).${flags}${conn} ${reasonLine(u)}${rv}`;
+    return `${n}. [${u.name}](${u.linkedinUrl}), ${hf.role} @ ${hf.company}, ${hf.schoolLabel ?? hf.school} ${yy(hf.gradYear)}, ${hf.region} (score ${r.score}/${MAX}; mobility ${r.mob.level}: ${r.mob.note}; ${r.ml.tag}; life-sci ${lifeCell(r)}${r.life.level ? ": " + r.life.reason : ""}${r.justJoined ? "; JUST JOINED, revisit date " + r.revisit : ""}${r.sharedAtCompany ? "; Moritz knows at company: " + r.sharedAtCompany : ""}).${flags}${conn} ${reasonLine(u)}${rv}`;
   };
 
   const md: string[] = [];
@@ -158,19 +146,19 @@ async function main() {
   fs.writeFileSync(OUT + ".md", md.join("\n") + "\n");
 
   const header = ["name", "github_url", "linkedin_url", "school", "grad_year", "est_yoe", "location", "role", "company", "start_date", "tier", "mobility", "mobility_note", "reason", "github_signal",
-    "tier_before_caps", "list", "list_reason", "revisit_after", "life_sci_signal", "life_sci_reason", "ml_tag", "ml_note", "moritz_connection", ...REVIEW_COLS];
+    "tier_before_caps", "list", "list_reason", "just_joined", "revisit_after", "life_sci_signal", "life_sci_reason", "ml_tag", "ml_note", "moritz_connection", "moritz_connections_at_company", "xai_connection", ...REVIEW_COLS];
   const csvRow = (r: any) =>
-    [r.u.name, "https://github.com/" + r.u._id, r.u.linkedinUrl, r.hf.school, r.hf.gradYear, r.hf.yoe, r.hf.region, r.hf.role, r.hf.company, r.hf.startDate, r.tier, r.mob.level, r.mob.note,
+    [r.u.name, String(r.u._id).startsWith("li:") ? "" : "https://github.com/" + r.u._id, r.u.linkedinUrl, r.hf.school, r.hf.gradYear, r.hf.yoe, r.hf.region, r.hf.role, r.hf.company, r.hf.startDate, r.tier, r.mob.level, r.mob.note,
       reasonLine(r.u) + (r.hf.flags.length ? " | Flags: " + r.hf.flags.join("; ") : ""), ghSignal(r.u),
-      r.tierRaw, r.list, r.listReason, r.revisit, lifeCell(r), r.life.reason, r.ml.tag, r.ml.note, r.conn, ...REVIEW_COLS.map((c) => r.review[c] ?? "")].map(csvCell).join(",");
+      r.tierRaw, r.list, r.listReason, r.justJoined ? "yes" : "", r.revisit, lifeCell(r), r.life.reason, r.ml.tag, r.ml.note, r.conn, r.sharedAtCompany, r.u.xai?.status === "ex" ? "ex-xAI" : r.u.xai?.status === "current" ? "current xAI" : "", ...REVIEW_COLS.map((c) => r.review[c] ?? "")].map(csvCell).join(",");
   fs.writeFileSync(OUT + ".csv", [header.join(",")].concat(rows.map(csvRow)).join("\n") + "\n");
 
   // NYC cut: everyone in NYC who was A/B before the caps; main list first, the rest below with their list label
   const nyc = rows.filter((r) => ["A", "B"].includes(r.tierRaw) && r.hf.region === "NYC");
-  const nycHeader = ["list", "tier", "name", "linkedin_url", "role", "company", "school", "grad_year", "mobility", "revisit_after", "life_sci_signal", "ml_tag", "moritz_connection", "reason", ...REVIEW_COLS];
+  const nycHeader = ["list", "tier", "name", "linkedin_url", "role", "company", "school", "grad_year", "mobility", "just_joined", "revisit_after", "life_sci_signal", "ml_tag", "moritz_connection", "moritz_connections_at_company", "reason", ...REVIEW_COLS];
   fs.writeFileSync(
     OUT + "-nyc.csv",
-    [nycHeader.join(",")].concat(nyc.map((r) => [r.list, r.tier, r.u.name, r.u.linkedinUrl, r.hf.role, r.hf.company, r.hf.school, r.hf.gradYear, `${r.mob.level} (${r.mob.note})`, r.revisit, lifeCell(r) + (r.life.level ? ": " + r.life.reason : ""), r.ml.tag, r.conn, shortReason(r.u), ...REVIEW_COLS.map((c) => r.review[c] ?? "")].map(csvCell).join(","))).join("\n") + "\n"
+    [nycHeader.join(",")].concat(nyc.map((r) => [r.list, r.tier, r.u.name, r.u.linkedinUrl, r.hf.role, r.hf.company, r.hf.school, r.hf.gradYear, `${r.mob.level} (${r.mob.note})`, r.justJoined ? "yes" : "", r.revisit, lifeCell(r) + (r.life.level ? ": " + r.life.reason : ""), r.ml.tag, r.conn, r.sharedAtCompany, shortReason(r.u), ...REVIEW_COLS.map((c) => r.review[c] ?? "")].map(csvCell).join(","))).join("\n") + "\n"
   );
   const nycLine = (r: any, i: number) =>
     `${i + 1}. [${r.u.name}](${r.u.linkedinUrl}), ${r.hf.role ?? "?"} @ ${r.hf.company ?? "?"}, ${r.hf.school ?? "school n/a"} ${yy(r.hf.gradYear)}. Tier ${r.tier}, mobility ${r.mob.level} (${r.mob.note}), ${r.ml.tag}, life-sci ${lifeCell(r)}${r.life.level ? " (" + r.life.reason + ")" : ""}${r.conn ? ", Moritz " + r.conn : ""}${r.revisit ? ", revisit after " + r.revisit : ""}. ${shortReason(r.u)}${r.review.outreach_priority ? ` [Review: ${r.review.outreach_priority}${r.review.moritz_notes ? " - " + r.review.moritz_notes : ""}]` : ""}`;
@@ -181,16 +169,9 @@ async function main() {
   }
   fs.writeFileSync(OUT + "-nyc.md", nycMd.join("\n") + "\n");
 
-  // Unscored people whose only blocker is tenure under 11 months: revisit list
-  const rh = ["name", "linkedin_url", "github_url", "school", "location", "role", "company", "start_date", "revisit_after", "note"];
-  fs.writeFileSync(
-    OUT + "-revisit-later.csv",
-    [rh.join(",")].concat(revisitUnscored.map((u) => [u.name, u.linkedinUrl, "https://github.com/" + u._id, u.arcaFilter.school, u.arcaFilter.region, u.arcaFilter.role, u.arcaFilter.company, u.arcaFilter.startDate, revisitAfter(u.arcaFilter.startDate), "unscored: passed every other hard filter, only blocked by <11 months tenure"].map(csvCell).join(","))).join("\n") + "\n"
-  );
-
   const missing = [...review.keys()].filter((k) => !rows.some((r) => key(r.u.linkedinUrl) === k));
   console.log(`reviewed rows kept: ${review.size - missing.length}/${review.size}${missing.length ? " MISSING: " + missing.join(", ") : ""}`);
-  console.log(`NYC A/B (before caps): ${nyc.length}; revisit unscored: ${revisitUnscored.length}`);
+  console.log(`NYC A/B (before caps): ${nyc.length}`);
 
   // --compare <previous export csv>: who is new, who moved
   const cmp = arg("compare");

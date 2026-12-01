@@ -180,11 +180,17 @@ async function scrapeConnections(
 
   const xaiStream = !!process.env.XAI_STREAM;
   const xaiSeed = xaiStream && !!(userDoc as any).xaiSeed;
-  const xaiOpts = xaiStream ? { stream: true, seedParent: xaiSeed, maxPages: xaiSeed ? 10 : undefined } : undefined;
+  const quadStream = !!process.env.QUAD_STREAM;
+  const quadSeed = quadStream && !!(userDoc as any).quadSeed;
+  const xaiOpts = xaiStream
+    ? { stream: true, seedParent: xaiSeed, maxPages: xaiSeed ? 10 : undefined }
+    : quadStream
+      ? { stream: false, seedParent: false, maxPages: quadSeed ? 10 : 5, quad: { path: [...((userDoc as any).quadPath ?? []), username], distance: ((userDoc as any).quadDistance ?? depth) + 1 } }
+      : undefined;
 
   // xAI stream: followers of xAI seeds are peers (people who follow strong xAI engineers). Followers gave the best
   // yield in earlier measurements (14% tiered per scraped), so they are queued ahead of the following edges.
-  if (xaiSeed && !connections.followers) {
+  if ((xaiSeed || quadSeed) && !connections.followers) {
     console.log(`[${username}] Scraping followers (xAI seed)...`);
     await discoverConnectionsPageByPage(username, depth, effectiveParentRating, "followers", fetchFollowersPaged, octokit, usersCol, edgesCol, bestGrandparentRating, xaiOpts);
     await usersCol.updateOne({ _id: username }, { $set: { "scrapedConnections.followers": true } });

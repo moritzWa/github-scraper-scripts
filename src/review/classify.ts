@@ -30,10 +30,10 @@ export function revisitAfter(startDate: string | null | undefined): string {
 export function classify(i: ClassifyInput): Classified {
   if (!i.tierRaw) return { tier: null, list: null, reason: "" };
   if (i.tierRaw === "C") return { tier: "C", list: "tier_c", reason: "" };
-  const structuralLow = i.mobility === "low" && !!i.mobilityStructural;
-  if (!structuralLow && i.monthsAtCompany != null && i.monthsAtCompany < REVISIT_MONTHS)
-    return { tier: i.floorPasses ? i.tierRaw : "C", list: "revisit_later", reason: `${i.monthsAtCompany} months at current company: revisit after the first year` };
-  if (i.mobility === "low") return { tier: "C", list: "unlikely_to_leave", reason: i.mobilityNote };
+  // Just joined (under a year) is a flag, not a list: low mobility caps a person only when it comes from the company
+  // itself (growing/YC founder, hot company), never from a recent start date alone.
+  const justJoined = i.monthsAtCompany != null && i.monthsAtCompany < REVISIT_MONTHS;
+  if (i.mobility === "low" && (!justJoined || i.mobilityStructural)) return { tier: "C", list: "unlikely_to_leave", reason: i.mobilityNote };
   if (!i.floorPasses) return { tier: "C", list: "thin_evidence", reason: i.floorNote };
   return { tier: i.tierRaw, list: "main", reason: "" };
 }

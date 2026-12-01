@@ -169,6 +169,7 @@ export function evidenceFloor(u: any): EvidenceFloor {
 // ---------- Moritz's LinkedIn connections ----------
 
 export interface Connection {
+  name?: string;
   connectedOn: string;
   company: string;
   position: string;
@@ -184,7 +185,23 @@ export function loadConnections(file = "~/Desktop/linkedin-outreach/Connections.
   const ui = rows[h].indexOf("URL"), ci = rows[h].indexOf("Company"), pi = rows[h].indexOf("Position"), di = rows[h].indexOf("Connected On");
   for (const r of rows.slice(h + 1)) {
     const slug = linkedinSlug(r[ui]);
-    if (slug) out.set(slug, { connectedOn: r[di] ?? "", company: r[ci] ?? "", position: r[pi] ?? "" });
+    if (slug) out.set(slug, { name: `${r[0] ?? ""} ${r[1] ?? ""}`.trim(), connectedOn: r[di] ?? "", company: r[ci] ?? "", position: r[pi] ?? "" });
+  }
+  return out;
+}
+
+const normCompany = (c: string) => c.toLowerCase().replace(/\b(inc|llc|ltd|corp|corporation|co|labs?|ai|technologies|technology|the)\b/g, "").replace(/[^a-z0-9]/g, "");
+
+// Moritz's 1st-degree connections who work at the same company as the candidate (a cheap proxy for a shared
+// connection; LinkedIn's real mutual-connection list is not available offline).
+export function connectionsAtCompany(connections: Map<string, Connection>, company: string | null | undefined, selfSlug = ""): string[] {
+  const c = normCompany(company ?? "");
+  if (c.length < 4) return [];
+  const out: string[] = [];
+  for (const [slug, k] of connections) {
+    if (slug === selfSlug) continue;
+    const kc = normCompany(k.company);
+    if (kc && (kc === c || (kc.length >= 5 && c.length >= 5 && (kc.startsWith(c) || c.startsWith(kc))))) out.push(k.name || slug);
   }
   return out;
 }

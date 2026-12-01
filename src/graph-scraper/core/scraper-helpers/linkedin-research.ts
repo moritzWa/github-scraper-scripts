@@ -134,9 +134,21 @@ export async function fetchLinkedInData(
 
   if (user.linkedinUrl && !user.linkedinExperience) {
     console.log(`[${user.login}] Fetching LinkedIn experience...`);
-    const linkedinExperience = await fetchLinkedInExperienceViaRapidAPI(
+    // LINKEDIN_VIA_EXA: Exa work + education history first (about $0.007 per profile instead of 2 RapidAPI credits);
+    // RapidAPI only when Exa cannot find the profile or the data is too thin for the hard filters.
+    let viaExa: any = null;
+    if (process.env.LINKEDIN_VIA_EXA && process.env.EXA_API_KEY && user.name) {
+      try {
+        const p = await exaProfileByUrl(user.name, user.linkedinUrl);
+        if (p && p.work.some((w) => w.from) && p.education.length) viaExa = exaToLinkedInProfile(p);
+      } catch (e: any) {
+        if (e instanceof ExaBudgetError) throw new RapidAPICreditsExhaustedError(402, e.message);
+      }
+    }
+    if (viaExa) (user as any).linkedinSource = "exa";
+    const linkedinExperience = viaExa ?? (await fetchLinkedInExperienceViaRapidAPI(
       user.linkedinUrl
-    );
+    ));
     user.linkedinExperience = linkedinExperience;
     // RapidAPI could not read the profile (invalid / missing URL): Exa's structured history still lets the hard filters run
     if (!linkedinExperience && process.env.EXA_API_KEY && user.name) {

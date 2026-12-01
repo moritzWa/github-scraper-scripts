@@ -49,7 +49,9 @@ describe("evaluateHardFilters", () => {
   it("skips new grads, long tenure shortfall, other cities and interns", () => {
     expect(evaluateHardFilters(profile({ educations: [{ school: "MIT", degree: "BS", field_of_study: "", date_range: "", start_year: "2022", end_year: "2026" }] }), NOW).skipReasons).toContain("student / new grad");
     const recent = profile(); recent.experiences[0].title = "Software Engineer"; recent.experiences[0].start_year = 2026; recent.experiences[0].start_month = 6;
-    expect(evaluateHardFilters(recent, NOW).skipReasons.join()).toMatch(/under 11 months/);
+    const rr = evaluateHardFilters(recent, NOW);
+    expect(rr.skipReasons.join()).not.toMatch(/under 11 months/);
+    expect(rr.flags.join()).toMatch(/joined 2026-06, 5 months at current company \(just joined\)/);
     expect(evaluateHardFilters(profile({ location: "Austin, Texas", city: "Austin", experiences: [{ ...profile().experiences[0], location: "Austin, TX" }] }), NOW).skipReasons.join()).toMatch(/location outside/);
     const intern = profile(); intern.experiences[0].title = "Software Engineer Intern";
     expect(evaluateHardFilters(intern, NOW).skipReasons).toContain("internship, not full-time");
@@ -121,7 +123,9 @@ describe("evaluateHardFilters", () => {
   });
   it("still applies the 11-month rule to non-founders", () => {
     const p = profile(); p.experiences[0].title = "Software Engineer"; p.experiences[0].start_year = 2026; p.experiences[0].start_month = 8;
-    expect(evaluateHardFilters(p, NOW).skipReasons.join()).toMatch(/under 11 months/);
+    const jr = evaluateHardFilters(p, NOW);
+    expect(jr.skipReasons.join()).not.toMatch(/under 11 months/);
+    expect(jr.flags.join()).toMatch(/just joined/);
   });
   it("counts tenure from the start of the stint at the same company (promotions are not new jobs)", () => {
     const exp = (title: string, sm: number, sy: number, em: number | string, ey: number | string, cur: boolean) => ({ company: "Owner.com", title, location: "New York, NY", description: "", date_range: "", duration: "", start_month: sm, start_year: sy, end_month: em, end_year: ey, is_current: cur, job_type: "" });
@@ -138,7 +142,8 @@ describe("evaluateHardFilters", () => {
     expect(r.company).toBe("Owner.com");
     expect(r.startDate).toBe("2026-02");
     expect(r.monthsAtCompany).toBe(9);
-    expect(r.skipReasons.join()).toMatch(/under 11 months at current company \(9\)/);
+    expect(r.skipReasons.join()).not.toMatch(/under 11 months/);
+    expect(r.flags.join()).toMatch(/joined 2026-02, 9 months at current company/);
   });
   it("exempts founders from tenure and flags January starts", () => {
     const f = profile(); f.experiences[0].title = "Co-founder & CTO"; f.experiences[0].start_year = 2026; f.experiences[0].start_month = 1;

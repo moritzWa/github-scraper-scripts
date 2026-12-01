@@ -30,6 +30,8 @@ const SEED = args.includes("--seed");
 const SEEDS_FILE = flag("seeds");
 // --xai: peers of xAI seeds. xai-org repos only contribute PR/issue openers (their stargazers are the whole internet).
 const XAI = args.includes("--xai");
+// --quad: peers of the Quadrillion team (distance 1, path = the repo that links them to a seed)
+const QUAD = args.includes("--quad");
 const OUT = "output";
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -40,6 +42,7 @@ interface Cand {
   interest: number; // life-science interest: stars + 2 x PR/issue repos
   starRepos: number;
   prRepos: number;
+  repo?: string;
   viaSearch: boolean;
 }
 
@@ -123,17 +126,20 @@ async function main() {
     cands.set(k, c);
   };
 
-  const starNames = XAI ? names.filter((n) => !n.startsWith("xai-org/")) : names;
+  const seedOwners = new Set<string>(SEEDS_FILE ? JSON.parse(fs.readFileSync(SEEDS_FILE, "utf8")).map((s: string) => s.toLowerCase()) : []);
+  const starNames = QUAD ? names.filter((n) => seedOwners.has(n.split("/")[0].toLowerCase())) : XAI ? names.filter((n) => !n.startsWith("xai-org/")) : names;
+  // Quadrillion: stars on the seeds' own repos are the closest peers; stars on huge shared repos are not
+  const minStarRepos = QUAD ? 1 : XAI ? 2 : SEEDS_FILE ? 1 : 2;
   const prNames = XAI ? [...new Set([...names, ...XAI_ORG_REPOS])] : names;
   const [stars, prs] = await Promise.all([
-    stargazersOfRepos(starNames, { minRepos: XAI ? 2 : SEEDS_FILE ? 1 : 2, sinceYears: 3, limit: SEEDS_FILE ? 40000 : 15000 }),
+    stargazersOfRepos(starNames, { minRepos: minStarRepos, sinceYears: 3, limit: SEEDS_FILE ? 40000 : 15000 }),
     contributorsOfRepos(prNames, { minRepos: 1, sinceYears: 3, limit: SEEDS_FILE ? 40000 : 15000 }),
   ]);
   console.log(`clickhouse: ${stars.length} starrers (>=2 repos), ${prs.length} PR/issue openers`);
-  for (const s of stars) upsert(s.login, { starRepos: s.repoCount });
-  for (const p of prs) upsert(p.login, { prRepos: p.repoCount });
+  for (const s of stars) upsert(s.login, { starRepos: s.repoCount, repo: s.repo });
+  for (const p of prs) upsert(p.login, { prRepos: p.repoCount, repo: p.repo });
 
-  const searched = XAI ? [] : await searchCandidates();
+  const searched = XAI || QUAD ? [] : await searchCandidates();
   console.log(`user search: ${new Set(searched.map((s) => s.toLowerCase())).size} users`);
   const searchOnly = [...new Set(searched)].filter((l) => !cands.has(l.toLowerCase()));
   const extra = await interestFor(searchOnly, names);
@@ -186,7 +192,7 @@ async function main() {
             _id: t.login, status: "pending", depth: 1, parentRatings: [], discoveredVia: "discovery",
             scrapedConnections: { followers: false, following: false },
           },
-          $set: { priority: t.score + (XAI ? 600 : 0), ...(XAI ? { xaiStream: true } : {}), discovery: { starRepos: t.starRepos, prRepos: t.prRepos, viaSearch: t.viaSearch, region: t.region, mode: XAI ? "xai-peers" : SEEDS_FILE ? "seed-peers" : "life-science" } },
+          $set: { priority: t.score + (XAI ? 600 : QUAD ? 600 : 0), ...(XAI ? { xaiStream: true } : {}), ...(QUAD ? { quadStream: true, quadDistance: 1, quadPath: ["repo:" + (t.repo ?? "?")] } : {}), discovery: { starRepos: t.starRepos, prRepos: t.prRepos, viaSearch: t.viaSearch, region: t.region, mode: XAI ? "xai-peers" : QUAD ? "quad-peers" : SEEDS_FILE ? "seed-peers" : "life-science" } },
         },
         { upsert: true }
       );

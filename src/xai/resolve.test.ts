@@ -21,6 +21,13 @@ describe("verifyHandle", () => {
   it("ignores generic employer words", () => {
     expect(employerTokens(person({ work: [{ title: "x", company: "Georgia Institute of Technology", from: null, to: null, location: null }, { title: "x", company: "Stealth Startup", from: null, to: null, location: null }] }))).toEqual([]);
   });
+  it("accepts name + school or differently written employer in the bio, never name alone", () => {
+    const p = person({ name: "Jackson Romero", url: "https://linkedin.com/in/null-pointer-exception", work: [{ title: "Quant", company: "The D. E. Shaw Group", from: null, to: null, location: null }], education: [{ school: "Carnegie Mellon University", degree: "BS" }] });
+    expect(verifyHandle(p, gh({ login: "jacksontromero", name: "Jackson Romero", bio: "D.E. Shaw | CMU", company: "Carnegie Mellon University" }))?.evidence.join()).toMatch(/employer "deshaw"|school/);
+    expect(verifyHandle(p, gh({ login: "x", name: "Jackson Romero", bio: null, company: "Carnegie Mellon University" }))?.evidence.join()).toMatch(/school/);
+    expect(verifyHandle(p, gh({ login: "y", name: "Jackson Romero", bio: "I like cats", company: null }))).toBeNull();
+    expect(verifyHandle(p, gh({ login: "z", name: "Jackson Smith", bio: "D.E. Shaw | CMU" }))).toBeNull();
+  });
   it("handles nicknames in LinkedIn names", () => {
     expect(nameVariants("Yuhuai(Tony) Wu")).toEqual(["Yuhuai Wu", "Tony Wu"]);
     expect(nameVariants("Kezhen (Kevin) Chen")).toEqual(["Kezhen Chen", "Kevin Chen"]);

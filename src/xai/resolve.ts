@@ -37,6 +37,22 @@ export interface Resolution {
   evidence: string[];
 }
 
+const alnum = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+const COMPANY_NOISE = /\b(the|group|inc|llc|ltd|corp|corporation|company|co|holdings|technologies|technology|labs?)\b/gi;
+const SCHOOL_ABBREV: Array<[RegExp, string[]]> = [
+  [/carnegie mellon/i, ["cmu", "carnegiemellon"]], [/massachusetts institute of technology/i, ["mit"]], [/stanford/i, ["stanford"]],
+  [/berkeley/i, ["berkeley", "ucberkeley", "cal"]], [/harvard/i, ["harvard"]], [/cornell/i, ["cornell"]], [/columbia/i, ["columbia"]],
+  [/princeton/i, ["princeton"]], [/\byale\b/i, ["yale"]], [/pennsylvania|wharton/i, ["upenn", "wharton"]], [/brown university/i, ["brownuniversity"]],
+  [/dartmouth/i, ["dartmouth"]], [/georgia institute of technology/i, ["gatech", "georgiatech"]], [/university of illinois/i, ["uiuc"]], [/waterloo/i, ["waterloo", "uwaterloo"]],
+];
+
+// Names a school can go by in a bio (full name without noise, plus common abbreviations).
+export function schoolNames(school: string): string[] {
+  const full = alnum(school.replace(/\b(the|of|university|college|school|institute)\b/gi, ""));
+  const abbr = SCHOOL_ABBREV.find(([re]) => re.test(school))?.[1] ?? [];
+  return [...new Set([full, ...abbr])].filter((s) => s.length >= 3);
+}
+
 export function verifyHandle(p: ExaPerson, gh: ProfileLite): Resolution | null {
   const evidence: string[] = [];
   const slug = linkedinSlug(p.url);
@@ -49,6 +65,15 @@ export function verifyHandle(p: ExaPerson, gh: ProfileLite): Resolution | null {
     const lower = text.toLowerCase();
     const emp = employerTokens(p).find((t) => lower.includes(t));
     if (emp) evidence.push(`name agrees; bio/company mentions employer "${emp}"`);
+    // employers written differently on GitHub ("D.E. Shaw" vs "The D. E. Shaw Group")
+    const textKey = alnum(text);
+    if (!emp) {
+      const emp2 = p.work.slice(0, 6).map((w) => (w.company ?? "").replace(COMPANY_NOISE, " ")).map(alnum).find((c) => c.length >= 5 && textKey.includes(c) && !XAI_COMPANY.test(c));
+      if (emp2) evidence.push(`name agrees; bio/company mentions employer "${emp2}"`);
+    }
+    // a school from the LinkedIn education list in the bio / company field
+    const school = p.education.map((e) => e.school).filter(Boolean).find((s) => schoolNames(s).some((n) => (n.length <= 4 ? new RegExp("(^|[^a-z])" + n + "([^a-z]|$)", "i").test(text) : textKey.includes(n))));
+    if (school) evidence.push(`name agrees; bio/company mentions school "${school}"`);
     if ((gh.orgs ?? []).some((o) => /^xai-org$/i.test(o))) evidence.push("name agrees; public xai-org member");
   }
   return evidence.length ? { login: gh.login, evidence } : null;

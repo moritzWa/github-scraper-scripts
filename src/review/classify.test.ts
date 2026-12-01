@@ -11,11 +11,12 @@ describe("classify", () => {
   it("moves low-mobility founders to 'unlikely to leave' capped at C", () => {
     expect(classify({ ...base, mobility: "low", mobilityNote: "founder of a fast-growing startup (headcount +1000% in 1y)" })).toMatchObject({ tier: "C", list: "unlikely_to_leave" });
   });
-  it("sends under-12-month people to revisit later and keeps their tier", () => {
-    expect(classify({ ...base, monthsAtCompany: 8, mobility: "low" })).toMatchObject({ tier: "A", list: "revisit_later" });
-    expect(classify({ ...base, monthsAtCompany: 8, mobility: "medium" })).toMatchObject({ tier: "A", list: "revisit_later" });
+  it("just-joined people stay in the main list by quality (flag, not a list)", () => {
+    expect(classify({ ...base, monthsAtCompany: 8, mobility: "low" })).toMatchObject({ tier: "A", list: "main" });
+    expect(classify({ ...base, monthsAtCompany: 8, mobility: "medium" })).toMatchObject({ tier: "A", list: "main" });
+    expect(classify({ ...base, monthsAtCompany: 1, mobility: "medium", floorPasses: false, floorNote: "thin" })).toMatchObject({ tier: "C", list: "thin_evidence" });
   });
-  it("a founder of a growing/YC company is 'unlikely to leave' even when new, not 'revisit later'", () => {
+  it("a founder of a growing//YC company is 'unlikely to leave' even when new", () => {
     expect(classify({ ...base, monthsAtCompany: 2, mobility: "low", mobilityStructural: true, mobilityNote: "founder at a recently funded YC company" })).toMatchObject({ tier: "C", list: "unlikely_to_leave" });
   });
   it("caps thin GitHub evidence at C", () => {
