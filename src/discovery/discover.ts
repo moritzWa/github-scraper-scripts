@@ -155,7 +155,7 @@ async function main() {
   const profiles = await cachedProfiles(pool.map((c) => c.login));
 
   // Anyone already in the review sheet is skipped too (the xAI stream reports only new people)
-  const dedupe = loadDedupe([...DEFAULT_FILES, "~/Desktop/arca-final.csv"]);
+  const dedupe = loadDedupe([...DEFAULT_FILES, "~/Desktop/arca-final.csv", "~/Desktop/arca-xai.csv"]);
   const skips: Record<string, number> = {};
   const skip = (r: string) => { skips[r] = (skips[r] ?? 0) + 1; };
   const kept: Array<Cand & { p: ProfileLite; region: Region; score: number }> = [];

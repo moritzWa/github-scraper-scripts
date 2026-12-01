@@ -49,7 +49,7 @@ const ENGINEERING_WORD = /\b(engineers?|engineering|developer|software|swe|mts|m
 export function titleGuard(role: string | null | undefined, hasEngineeringEvidence = false): string | null {
   if (!role) return null;
   const guard = `title guard: "${role}" is not an engineering title (capped at tier B)`;
-  if (/pre-?sales/i.test(role)) return guard;
+  if (/pre-?sales|ambassador|strategist|evangelist|advocate|training specialist|\btrainer\b|deployment specialist/i.test(role)) return guard;
   if (MANAGER_TITLE.test(role) && !/\b(founder|co-?founder|cto|founding)\b/i.test(role)) return guard;
   if (ENGINEERING_WORD.test(role) || /\bfounding\b/i.test(role)) return null;
   if (CEO_TITLE.test(role) || /\b(founder|co-?founder)\b/i.test(role)) {
