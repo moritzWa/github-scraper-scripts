@@ -1,0 +1,53 @@
+// Builds one scored, classified export row from a stored user document (shared by the Arca and xAI exports).
+import { assignTier, titleGuard } from "../config/arca-filters.js";
+import { companyConfig } from "../config/company.js";
+import { mobility } from "../config/mobility.js";
+import { linkedinSlug } from "../discovery/dedupe.js";
+import { classify, revisitAfter } from "./classify.js";
+import { Connection, evidenceFloor, lifeSciSignal, mlTag } from "./signals.js";
+
+export const MAX_SCORE = Number(process.env.TIER_MAX ?? companyConfig.maxTierSum);
+export const finalScore = (u: any): number => u.secondPass?.rating2 ?? u.rating;
+
+export interface Row {
+  u: any;
+  hf: any;
+  score: number;
+  tierRaw: ReturnType<typeof assignTier>;
+  tier: "A" | "B" | "C";
+  list: string;
+  listReason: string;
+  mob: ReturnType<typeof mobility>;
+  life: ReturnType<typeof lifeSciSignal>;
+  ml: ReturnType<typeof mlTag>;
+  revisit: string;
+  conn: string;
+}
+
+// Returns null when the document has no rating / filter data, or its score is below tier C.
+export function buildRow(u: any, opts: { connections?: Map<string, Connection>; exXai?: boolean } = {}): Row | null {
+  const hf = u.arcaFilter;
+  if (u.rating == null || !hf) return null;
+  const sp = u.secondPass?.review;
+  const guard = titleGuard(hf.role, !!sp && sp.shipped_fullstack === "yes" && (sp.builder_signal?.score ?? 0) >= 2);
+  const flags: string[] = guard ? [...hf.flags, guard] : hf.flags;
+  const life = lifeSciSignal(u);
+  const score = Math.round((finalScore(u) + life.bonus) * 10) / 10;
+  const tierRaw = assignTier(score, MAX_SCORE, flags);
+  if (!tierRaw) return null;
+
+  const li = u.linkedinExperience;
+  const ycText = [hf.company, hf.role, li?.headline, (li?.about ?? "").slice(0, 400), u.bio, u.company, ...(li?.experiences ?? []).slice(0, 2).flatMap((e: any) => [e.company, e.title, (e.description ?? "").slice(0, 300)])].filter(Boolean).join(" | ");
+  const mob = mobility({
+    hireability: u.criteriaScores?.hireability, role: hf.role, company: hf.company, isFounder: hf.isFounder,
+    startYear: Number(String(hf.startDate ?? "").slice(0, 4)) || null, insights: u.currentCompanyInsights, ycText, exXai: opts.exXai,
+  });
+  const floor = u.secondPass ? evidenceFloor(u) : { passes: true, note: "no second pass", signals: [] as string[] };
+  const cls = classify({ tierRaw, mobility: mob.level, mobilityNote: mob.note, mobilityStructural: mob.structural, monthsAtCompany: hf.monthsAtCompany ?? null, floorPasses: floor.passes, floorNote: floor.note });
+  const conn = opts.connections?.get(linkedinSlug(u.linkedinUrl) ?? "");
+  return {
+    u, hf: { ...hf, flags }, score, tierRaw, tier: cls.tier!, list: cls.list!, listReason: cls.reason, mob, life, ml: mlTag(u),
+    revisit: cls.list === "revisit_later" ? revisitAfter(hf.startDate) : "",
+    conn: conn ? `1st-degree (connected ${conn.connectedOn})` : "",
+  };
+}

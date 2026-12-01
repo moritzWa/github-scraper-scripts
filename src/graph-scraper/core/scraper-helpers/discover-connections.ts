@@ -46,7 +46,8 @@ export async function discoverConnectionsPageByPage(
   octokit: Octokit,
   usersCol: Collection<DbGraphUser>,
   edgesCol: Collection<any>,
-  grandparentRating?: number
+  grandparentRating?: number,
+  xai?: { stream: boolean; seedParent: boolean; maxPages?: number }
 ) {
   const childDepth = depth + 1;
   const childPriority = computePriority(
@@ -57,8 +58,10 @@ export async function discoverConnectionsPageByPage(
   );
 
   try {
+    let pages = 0;
     for await (const pageItems of fetchFunction(parentUsername, octokit)) {
       if (pageItems.length === 0) continue;
+      if (xai?.maxPages && ++pages > xai.maxPages) break;
 
       // Insert edges
       const edgeDocs =
@@ -81,6 +84,7 @@ export async function discoverConnectionsPageByPage(
                 filter: { _id: newUsername },
                 update: {
                   $setOnInsert: {
+                    ...(xai?.stream ? { xaiStream: true } : {}),
                     _id: newUsername,
                     status: "pending" as const,
                     depth: childDepth,
@@ -93,6 +97,7 @@ export async function discoverConnectionsPageByPage(
                       parent: parentUsername,
                       rating: parentRating,
                     },
+                    ...(xai?.seedParent ? { xaiParents: parentUsername } : {}),
                   },
                 },
                 upsert: true,

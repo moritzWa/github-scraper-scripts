@@ -19,6 +19,10 @@ interface GoogleResponse {
 }
 
 export async function fetchWebResearchInfo(user: GraphUser) {
+  // Web research costs about $0.03 per person and often repeats what LinkedIn already says
+  if (process.env.SKIP_WEB_RESEARCH && !user.webResearchInfoOpenAI) {
+    return { openAI: { promptText: "", researchResult: null as string | null }, gemini: null };
+  }
   console.log(`[${user.login}] Checking web research status...`);
   let webResearchInfo: {
     openAI: { promptText: string; researchResult: string | null };

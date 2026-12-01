@@ -37,3 +37,11 @@ export function classify(i: ClassifyInput): Classified {
   if (!i.floorPasses) return { tier: "C", list: "thin_evidence", reason: i.floorNote };
   return { tier: i.tierRaw, list: "main", reason: "" };
 }
+
+export const LIST_LABEL: Record<ListName, string> = {
+  main: "main list",
+  tier_c: "tier C",
+  revisit_later: "revisit later",
+  unlikely_to_leave: "unlikely to leave",
+  thin_evidence: "thin evidence",
+};

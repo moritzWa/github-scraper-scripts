@@ -55,11 +55,13 @@ export interface ProfileLite {
   publicRepos: number;
   isHireable: boolean;
   lastPush: string | null; // most recent push to any public repo (null if none)
+  socials?: Array<{ provider: string; url: string }>;
+  orgs?: string[];
 }
 
 const PROFILE_FIELDS = `login name bio location company createdAt websiteUrl twitterUsername isHireable
   followers { totalCount } repositories(privacy: PUBLIC, first: 1, orderBy: {field: PUSHED_AT, direction: DESC}) { totalCount nodes { pushedAt } }
-  socialAccounts(first: 6) { nodes { provider url } }`;
+  socialAccounts(first: 8) { nodes { provider url } } organizations(first: 20) { nodes { login } }`;
 
 // Batch-fetch profiles via GraphQL aliases: ~1 rate-limit point per 50 users
 // (the REST /users/{login} route costs 1 point per user).
@@ -105,6 +107,8 @@ export async function fetchProfilesBatch(
         publicRepos: u.repositories.totalCount,
         isHireable: !!u.isHireable,
         lastPush: u.repositories.nodes?.[0]?.pushedAt ?? null,
+        socials: (u.socialAccounts?.nodes ?? []).map((n: any) => ({ provider: n.provider, url: n.url })),
+        orgs: (u.organizations?.nodes ?? []).map((n: any) => n.login),
       });
     }
     for (const [k, v] of found) out.set(k, v);

@@ -178,6 +178,18 @@ async function scrapeConnections(
   // regardless of the seed's own score.
   const effectiveParentRating = depth === 0 ? Math.max(rating, 60) : rating;
 
+  const xaiStream = !!process.env.XAI_STREAM;
+  const xaiSeed = xaiStream && !!(userDoc as any).xaiSeed;
+  const xaiOpts = xaiStream ? { stream: true, seedParent: xaiSeed, maxPages: xaiSeed ? 10 : undefined } : undefined;
+
+  // xAI stream: followers of xAI seeds are peers (people who follow strong xAI engineers). Followers gave the best
+  // yield in earlier measurements (14% tiered per scraped), so they are queued ahead of the following edges.
+  if (xaiSeed && !connections.followers) {
+    console.log(`[${username}] Scraping followers (xAI seed)...`);
+    await discoverConnectionsPageByPage(username, depth, effectiveParentRating, "followers", fetchFollowersPaged, octokit, usersCol, edgesCol, bestGrandparentRating, xaiOpts);
+    await usersCol.updateOne({ _id: username }, { $set: { "scrapedConnections.followers": true } });
+  }
+
   // Always scrape following (people this user vouches for)
   if (!connections.following) {
     console.log(`[${username}] Scraping following...`);
@@ -190,7 +202,8 @@ async function scrapeConnections(
       octokit,
       usersCol,
       edgesCol,
-      bestGrandparentRating
+      bestGrandparentRating,
+      xaiOpts
     );
     await usersCol.updateOne(
       { _id: username },

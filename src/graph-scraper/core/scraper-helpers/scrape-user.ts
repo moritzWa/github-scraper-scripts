@@ -179,9 +179,11 @@ export async function scrapeUser(
       const prev = usersCol
         ? await usersCol.findOne(
             { _id: username } as any,
-            { projection: { linkedinUrl: 1, linkedinExperience: 1, linkedinExperienceSummary: 1, currentCompanyInsights: 1, webResearchInfoOpenAI: 1, webResearchInfoGemini: 1, webResearchPromptText: 1 } }
+            { projection: { linkedinSeedUrl: 1, linkedinUrl: 1, linkedinExperience: 1, linkedinExperienceSummary: 1, currentCompanyInsights: 1, webResearchInfoOpenAI: 1, webResearchInfoGemini: 1, webResearchPromptText: 1 } }
           )
         : null;
+      // A LinkedIn URL verified earlier (Exa work history + name agreement) beats a fresh search
+      if ((prev as any)?.linkedinSeedUrl && !user.linkedinUrl) user.linkedinUrl = (prev as any).linkedinSeedUrl;
       if (prev?.linkedinExperience) {
         const { _id, ...cached } = prev as any;
         Object.assign(user, cached);
@@ -197,7 +199,7 @@ export async function scrapeUser(
       }
 
       // Hard filters (school, location, YOE, tenure, role) run before any LLM spend
-      const hard = evaluateHardFilters(user.linkedinExperience);
+      const hard = evaluateHardFilters(user.linkedinExperience, new Date(), user.location);
       user.arcaFilter = hard;
       if (hard.skipReasons.length > 0 && !bypassFilters) {
         console.log(`[${username}] Arca hard filter: ${hard.skipReasons.join("; ")}`);

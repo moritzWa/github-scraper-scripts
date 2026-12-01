@@ -171,6 +171,20 @@ describe("titleGuard", () => {
   });
 });
 
+describe("location fallback", () => {
+  it("treats a bare country as unknown and falls back to the GitHub location", () => {
+    const p = profile({ location: "United States", city: "", experiences: [{ ...profile().experiences[0], location: "United States" }] });
+    expect(regionOf("United States")).toBe("UNKNOWN");
+    const none = evaluateHardFilters(p, NOW);
+    expect(none.skipReasons.join()).not.toMatch(/location outside/);
+    expect(none.region).toBe("UNKNOWN");
+    const sf = evaluateHardFilters(p, NOW, "SF");
+    expect(sf.region).toBe("SF");
+    expect(sf.flags.join()).toMatch(/location from GitHub profile/);
+    expect(evaluateHardFilters(p, NOW, "Berlin, Germany").skipReasons.join()).toMatch(/location outside/);
+  });
+});
+
 describe("helpers", () => {
   it("matches target schools", () => {
     expect(targetSchool("Massachusetts Institute of Technology")).toBe("MIT");

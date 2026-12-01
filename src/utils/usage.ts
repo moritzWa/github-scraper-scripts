@@ -1,5 +1,6 @@
 // Process-wide API usage counters, so every run can report what it cost.
 import fs from "fs";
+import { exaSpend } from "./exa.js";
 
 // USD per 1M tokens (input, output).
 const PRICES: Record<string, [number, number]> = {
@@ -63,7 +64,8 @@ export function usageSummary(): string {
   const serper = usage.serperCalls * SERPER_USD;
   return [
     `LLM: ${usage.llm.calls} calls, $${usage.llm.usd.toFixed(2)} (${Object.entries(usage.llm.byModel).map(([k, v]) => `${k} ${v.calls} calls $${v.usd.toFixed(2)}`).join("; ")})`,
-    `Serper: ${usage.serperCalls} queries, ~$${serper.toFixed(2)}`,
+    `Serper: ${usage.serperCalls} queries, ~${serper.toFixed(2)}`,
+    `Exa (cumulative this stream): ${exaSpend.searches} searches, ${exaSpend.usd.toFixed(2)}`,
     `RapidAPI: ${usage.rapidApiCalls} calls; ${creditsUsed()} credits used (start ${usage.rapidApiCreditsStart ?? "?"}, remaining ${usage.rapidApiCreditsRemaining ?? "?"} of ${usage.rapidApiCreditsLimit ?? "?"}); overage ~${overageUsd().toFixed(2)}`,
   ].join("\n");
 }

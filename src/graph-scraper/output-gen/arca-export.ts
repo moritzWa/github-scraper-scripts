@@ -7,20 +7,17 @@
 import dotenv from "dotenv";
 import fs from "fs";
 import { MongoClient } from "mongodb";
-import { assignTier, titleGuard } from "../../config/arca-filters.js";
-import { companyConfig } from "../../config/company.js";
-import { mobility, MOBILITY_RANK } from "../../config/mobility.js";
+import { MOBILITY_RANK } from "../../config/mobility.js";
+import { buildRow, MAX_SCORE as MAX } from "../../review/row.js";
 import { linkedinSlug, loadDedupe, parseCsv } from "../../discovery/dedupe.js";
-import { classify, ListName, revisitAfter } from "../../review/classify.js";
-import { evidenceFloor, lifeSciSignal, loadConnections, mlTag } from "../../review/signals.js";
+import { ListName, revisitAfter } from "../../review/classify.js";
+import { loadConnections } from "../../review/signals.js";
 
 dotenv.config();
 
 const argv = process.argv;
 const arg = (n: string, d?: string) => { const i = argv.indexOf("--" + n); return i > 0 ? argv[i + 1] : d; };
 const OUT = arg("out", "output/arca-pilot")!;
-// Tier cut-offs are fractions of the maximum score (the life-science bonus is extra, not part of the maximum).
-const MAX = Number(process.env.TIER_MAX ?? companyConfig.maxTierSum);
 
 const csvCell = (v: unknown) => {
   const s = String(v ?? "");
@@ -39,7 +36,6 @@ const LIST_TITLE: Record<ListName, string> = {
   unlikely_to_leave: "Unlikely to leave (low mobility, capped at C)",
 };
 
-const finalScore = (u: any): number => u.secondPass?.rating2 ?? u.rating;
 
 // Moritz's hand-entered review columns, keyed by LinkedIn slug (never overwritten).
 function loadReview(file?: string): Map<string, Record<string, string>> {
@@ -96,32 +92,11 @@ async function main() {
     if (dedupe.isKnown({ name: u.name, linkedin: u.linkedinUrl })) { skip("already sourced (after LinkedIn)"); continue; }
     if (/\barca\b/i.test(hf.company ?? "")) { skip("current Arca employee"); continue; }
 
-    const sp = u.secondPass?.review;
-    const guard = titleGuard(hf.role, !!sp && sp.shipped_fullstack === "yes" && (sp.builder_signal?.score ?? 0) >= 2);
-    const flags: string[] = guard ? [...hf.flags, guard] : hf.flags;
-    const life = lifeSciSignal(u);
-    const score = Math.round((finalScore(u) + life.bonus) * 10) / 10;
-    const tierRaw = assignTier(score, MAX, flags);
-    if (!tierRaw) { skip("score below tier C"); continue; }
-
-    const li = u.linkedinExperience;
-    const ycText = [hf.company, hf.role, li?.headline, (li?.about ?? "").slice(0, 400), u.bio, u.company, ...(li?.experiences ?? []).slice(0, 2).flatMap((e: any) => [e.company, e.title, (e.description ?? "").slice(0, 300)])].filter(Boolean).join(" | ");
-    const mob = mobility({
-      hireability: u.criteriaScores?.hireability, role: hf.role, company: hf.company, isFounder: hf.isFounder,
-      startYear: Number(String(hf.startDate ?? "").slice(0, 4)) || null, insights: u.currentCompanyInsights, ycText,
-    });
-    const floor = u.secondPass ? evidenceFloor(u) : { passes: true, note: "no second pass", signals: [] as string[] };
-    const cls = classify({ tierRaw, mobility: mob.level, mobilityNote: mob.note, mobilityStructural: mob.structural, monthsAtCompany: hf.monthsAtCompany ?? null, floorPasses: floor.passes, floorNote: floor.note });
-    const ml = mlTag(u);
-    const conn = connections.get(linkedinSlug(u.linkedinUrl) ?? "");
-    rows.push({
-      u, hf: { ...hf, flags }, score, tierRaw, tier: cls.tier!, list: cls.list!, listReason: cls.reason, mob, life, ml,
-      revisit: cls.list === "revisit_later" ? revisitAfter(hf.startDate) : "",
-      conn: conn ? `1st-degree (connected ${conn.connectedOn})` : "",
-      review: review.get(key(u.linkedinUrl)) ?? {},
-    });
-    if (flags.some((f: string) => /check manually|placeholder|no current role|outdated/.test(f)))
-      manual.push(`${u.name} (${u._id}): ${flags.join("; ")}`);
+    const built = buildRow(u, { connections });
+    if (!built) { skip("score below tier C"); continue; }
+    rows.push({ ...built, review: review.get(key(u.linkedinUrl)) ?? {} });
+    if (built.hf.flags.some((f: string) => /check manually|placeholder|no current role|outdated/.test(f)))
+      manual.push(`${u.name} (${u._id}): ${built.hf.flags.join("; ")}`);
   }
 
   // Sort: list, then tier, then quality band (3-point bands), then mobility (most gettable first), then score.

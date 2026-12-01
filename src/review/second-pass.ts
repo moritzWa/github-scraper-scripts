@@ -165,7 +165,9 @@ async function main() {
   } else {
     const min = Number(arg("min", "38"));
     const limit = Number(arg("limit", "100000"));
-    const q: any = { depth: { $gte: 1 }, status: "processed", rating: { $gte: min } };
+    const q: any = { status: "processed", rating: { $gte: min } };
+    // --xai: the xAI stream, including depth-0 seeds that were scored (never the unscored placeholders)
+    if (has("xai")) { q.xaiStream = true; q.ratingReasoning = { $ne: "seed (not scored)" }; } else q.depth = { $gte: 1 };
     if (!has("force")) q.secondPass = { $exists: false };
     const todo = await users.find(q).sort({ rating: -1 }).limit(limit).toArray();
     console.log(`second pass on ${todo.length} survivors (min pass-1 score ${min}, budget $${budget})`);

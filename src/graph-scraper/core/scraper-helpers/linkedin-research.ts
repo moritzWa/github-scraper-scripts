@@ -13,6 +13,7 @@ import { DbGraphUser, GraphUser } from "../../types.js";
 import openai from "../openai.js";
 import { createLimiter, fetchWithRetry } from "../../../utils/limiter.js";
 import { parseLinkedInSnippet, snippetLocationMismatch } from "./linkedin-snippet.js";
+import { ExaBudgetError, exaPeople, exaProfileByUrl, exaSnippet, exaToLinkedInProfile, nameAgrees } from "../../../utils/exa.js";
 import { recordRapid, recordSerper } from "../../../utils/usage.js";
 
 // If you are in an environment where fetch is not globally available (e.g., older Node.js versions),
@@ -137,10 +138,22 @@ export async function fetchLinkedInData(
       user.linkedinUrl
     );
     user.linkedinExperience = linkedinExperience;
+    // RapidAPI could not read the profile (invalid / missing URL): Exa's structured history still lets the hard filters run
+    if (!linkedinExperience && process.env.EXA_API_KEY && user.name) {
+      try {
+        const viaExa = await exaProfileByUrl(user.name, user.linkedinUrl);
+        if (viaExa) {
+          user.linkedinExperience = exaToLinkedInProfile(viaExa);
+          console.log(`[${user.login}] RapidAPI failed; using Exa work history for ${user.linkedinUrl}`);
+        }
+      } catch (e: any) {
+        if (e instanceof ExaBudgetError) throw new RapidAPICreditsExhaustedError(402, e.message);
+      }
+    }
 
     // Verify the LinkedIn profile matches the GitHub user
     // A URL on the person's own GitHub profile is authoritative; only verify URLs found by search
-    if (linkedinExperience && !linkedinUrl && !(await verifyLinkedInMatch(user, linkedinExperience))) {
+    if (user.linkedinExperience && !linkedinUrl && !(await verifyLinkedInMatch(user, user.linkedinExperience))) {
       console.log(
         `[${user.login}] LinkedIn profile mismatch detected - discarding LinkedIn data.`
       );
@@ -384,6 +397,16 @@ export interface LinkedInSearchHit {
   snippet?: string;
 }
 
+// Serper credits are gone for good once it answers 400 "Not enough credits": switch to Exa for the rest of the run.
+let serperDead = process.env.SEARCH_PROVIDER === "exa";
+
+async function exaLinkedInHit(user: UserData, terms: string): Promise<LinkedInSearchHit | null> {
+  const wanted = user.name || terms.split(/\s+/).slice(0, 2).join(" ");
+  const people = await exaPeople(terms, 5);
+  const hit = people.find((p) => nameAgrees(p.name, wanted));
+  return hit ? { url: hit.url, title: hit.name, snippet: exaSnippet(hit) } : null;
+}
+
 export async function fetchLinkedInSearchHit(
   user: UserData,
   optimizedQuery?: string
@@ -392,14 +415,21 @@ export async function fetchLinkedInSearchHit(
   const q = "site:linkedin.com/in/ " + terms;
   return searchLimiter(async () => {
     try {
+      if (serperDead && process.env.EXA_API_KEY) return await exaLinkedInHit(user, terms);
       let hits: LinkedInSearchHit[] = [];
-      if (process.env.SERPER_API_KEY) {
+      if (process.env.SERPER_API_KEY && !serperDead) {
         recordSerper();
         const res = await fetchWithRetry("https://google.serper.dev/search", {
           method: "POST",
           headers: { "X-API-KEY": process.env.SERPER_API_KEY, "Content-Type": "application/json" },
           body: JSON.stringify({ q, num: 5 }),
         });
+        if (res.status === 400 && /not enough credits/i.test(await res.clone().text())) {
+          console.warn("Serper is out of credits: switching LinkedIn lookups to Exa for this run.");
+          serperDead = true;
+          if (process.env.EXA_API_KEY) return await exaLinkedInHit(user, terms);
+          return null;
+        }
         hits = (((await res.json()) as any).organic ?? []).map((r: any) => ({ url: r.link, title: r.title, snippet: r.snippet }));
       } else if (process.env.BRAVE_API_KEY) {
         const res = await fetchWithRetry(
@@ -408,12 +438,14 @@ export async function fetchLinkedInSearchHit(
         );
         hits = (((await res.json()) as any).web?.results ?? []).map((r: any) => ({ url: r.url, title: r.title, snippet: r.description }));
       } else {
-        console.error("Set SERPER_API_KEY or BRAVE_API_KEY to search for LinkedIn profiles.");
+        console.error("Set SERPER_API_KEY, EXA_API_KEY or BRAVE_API_KEY to search for LinkedIn profiles.");
         return null;
       }
       const hit = hits.find((h) => h.url?.includes("linkedin.com/in/"));
       return hit ? { ...hit, url: hit.url.split("?")[0] } : null;
     } catch (error: any) {
+      // Stops the whole run like a RapidAPI quota error (the scraper exits gracefully)
+      if (error instanceof ExaBudgetError) throw new RapidAPICreditsExhaustedError(402, error.message);
       console.error("LinkedIn search failed for " + user.login + ": " + error.message);
       return null;
     }

@@ -1,0 +1,55 @@
+// Resolves GitHub handles for LinkedIn-identified people. A handle is accepted only with evidence:
+//   - the GitHub profile links the same LinkedIn slug (social account or website), or
+//   - the full name agrees AND the bio/company/website mentions xAI or one of the person's employers.
+// A bare name match is never accepted (it is listed as "unverified" instead). Never guess.
+import { ProfileLite } from "../discovery/github.js";
+import { linkedinSlug } from "../discovery/dedupe.js";
+import { ExaPerson, nameAgrees, XAI_COMPANY } from "../utils/exa.js";
+
+export const XAI_TEXT = /(^|[^A-Za-z])(xAI|x\.ai|@xai|xai-org|spacex ?super ?intelligence)(?![A-Za-z])/;
+const GENERIC_EMPLOYER = /^(stealth.*|self[- ]employed|freelance.*|independent|confidential|various|consultant|intern|student|n\/a|none|university.*|college.*|the |inc\.?|llc|labs?)$/i;
+
+// "Yuhuai(Tony) Wu" -> ["Yuhuai Wu", "Tony Wu"]
+export function nameVariants(name: string): string[] {
+  const nick = name.match(/\(([^)]+)\)/)?.[1]?.trim();
+  const base = name.replace(/\([^)]*\)/g, " ").replace(/[|,].*$/, "").replace(/\s+/g, " ").trim();
+  const parts = base.split(" ");
+  const out = [base];
+  if (nick && parts.length >= 2) out.push(`${nick} ${parts[parts.length - 1]}`);
+  return [...new Set(out)];
+}
+
+// Words that appear in many employer names and prove nothing on their own.
+export const WEAK_EMPLOYER_TOKEN = /^(technology|technologies|software|systems|group|solutions|services|company|corporation|holdings|research|global|digital|network|networks|international|university|college|institute|school|center|centre|laboratory|laboratories|national|engineering|science|sciences|georgia|california|stanford|berkeley|texas|michigan|illinois|washington|york|data|cloud|labs|media|capital|ventures|partners|consulting|health|group)$/i;
+
+export function employerTokens(p: ExaPerson): string[] {
+  const nameTokens = new Set(p.name.toLowerCase().split(/[^a-z]+/).filter(Boolean));
+  const names = p.work
+    .slice(0, 6)
+    .map((w) => (w.company ?? "").trim())
+    // xAI itself is handled by XAI_TEXT; schools and name-like words prove nothing
+    .filter((c) => c && !GENERIC_EMPLOYER.test(c) && !XAI_COMPANY.test(c) && !/\b(university|college|institute|school)\b/i.test(c));
+  return [...new Set(names.flatMap((n) => [n.toLowerCase(), ...n.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 5)]))].filter((t) => t.length >= 5 && !WEAK_EMPLOYER_TOKEN.test(t) && !nameTokens.has(t));
+}
+
+export interface Resolution {
+  login: string;
+  evidence: string[];
+}
+
+export function verifyHandle(p: ExaPerson, gh: ProfileLite): Resolution | null {
+  const evidence: string[] = [];
+  const slug = linkedinSlug(p.url);
+  const links = [gh.linkedin, gh.websiteUrl, ...(gh.socials ?? []).map((s) => s.url)].filter(Boolean) as string[];
+  if (slug && links.some((l) => linkedinSlug(l) === slug)) evidence.push("GitHub profile links the same LinkedIn");
+  const nameOk = nameVariants(p.name).some((n) => gh.name && nameAgrees(gh.name, n));
+  const text = `${gh.bio ?? ""} | ${gh.company ?? ""} | ${gh.websiteUrl ?? ""}`;
+  if (nameOk) {
+    if (XAI_TEXT.test(text)) evidence.push("name agrees; bio/company mentions xAI");
+    const lower = text.toLowerCase();
+    const emp = employerTokens(p).find((t) => lower.includes(t));
+    if (emp) evidence.push(`name agrees; bio/company mentions employer "${emp}"`);
+    if ((gh.orgs ?? []).some((o) => /^xai-org$/i.test(o))) evidence.push("name agrees; public xai-org member");
+  }
+  return evidence.length ? { login: gh.login, evidence } : null;
+}

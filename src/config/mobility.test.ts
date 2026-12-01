@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mobility, ycBatchYear } from "./mobility.js";
+import { announcedFunding, mobility, ycBatchYear } from "./mobility.js";
 
 describe("mobility", () => {
   it("is high for stealth or no current role", () => {
@@ -32,5 +32,24 @@ describe("mobility", () => {
     const m = mobility({ company: "Cardboard", role: "Co-Founder & CTO", isFounder: true, hireability: 0, insights: { employeeCount: 33, headcountGrowth1y: 1000, headcountGrowth6m: 267, foundedYear: 2025 } });
     expect(m.level).toBe("low");
     expect(m.note).toMatch(/\+1000%/);
+  });
+  it("ignores growth percentages of tiny companies for ex-xAI founders", () => {
+    const tiny = { company: "Introspection", role: "Co-Founder", isFounder: true, hireability: 0, exXai: true, insights: { employeeCount: 10, headcountGrowth1y: 67, headcountGrowth6m: 0, foundedYear: 2026 } } as const;
+    expect(mobility(tiny).level).toBe("medium");
+    expect(mobility({ ...tiny, insights: { ...tiny.insights, employeeCount: 33 } }).level).toBe("low");
+    expect(mobility({ ...tiny, exXai: false }).level).toBe("low");
+  });
+  it("detects announced funding rounds", () => {
+    expect(announcedFunding("We raised a $4M seed round led by Founders Fund")).toBe(true);
+    expect(announcedFunding("Announced $20M Series A")).toBe(true);
+    expect(announcedFunding("Building a stealth startup")).toBe(false);
+  });
+  it("ex-xAI founders are not low mobility without growth, YC or funding", () => {
+    const base = { company: "Introspection", role: "Co-Founder", isFounder: true, hireability: 0, exXai: true } as const;
+    expect(mobility({ ...base }).level).toBe("medium");
+    expect(mobility({ ...base, company: "Stealth Startup" }).level).toBe("high");
+    expect(mobility({ ...base, ycText: "Introspection, raised a $5M seed round" }).level).toBe("low");
+    expect(mobility({ ...base, insights: { employeeCount: 20, headcountGrowth1y: 200, headcountGrowth6m: 80, foundedYear: 2026 } }).level).toBe("low");
+    expect(mobility({ ...base, ycText: "Introspection (YC S26)", now: new Date("2026-11-30") }).level).toBe("low");
   });
 });

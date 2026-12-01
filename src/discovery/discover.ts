@@ -14,7 +14,7 @@ import { chQuery, contributorsOfRepos, stargazersOfRepos } from "./clickhouse.js
 import { findTopicRepos, RepoRef } from "./topics.js";
 import { Region } from "./geo.js";
 import { prefilter } from "./prefilter.js";
-import { loadDedupe } from "./dedupe.js";
+import { DEFAULT_FILES, loadDedupe } from "./dedupe.js";
 
 dotenv.config();
 
@@ -28,8 +28,12 @@ const SEED = args.includes("--seed");
 // --seeds <json file of GitHub handles>: peer-engineer mode. Repos are the ones the seed engineers
 // opened PRs in (their startup repos), instead of life-science topic repos.
 const SEEDS_FILE = flag("seeds");
+// --xai: peers of xAI seeds. xai-org repos only contribute PR/issue openers (their stargazers are the whole internet).
+const XAI = args.includes("--xai");
 const OUT = "output";
 fs.mkdirSync(OUT, { recursive: true });
+
+const XAI_ORG_REPOS = ["grok-1", "xai-cookbook", "grok-prompts", "xai-sdk-python", "xai-proto", "x-algorithm", "plugin-marketplace", "grok-build-plugin-cc", "grok-build", "xai-sdk-ts", "grok", "xla", "arroyo", "warc"].map((r) => "xai-org/" + r);
 
 interface Cand {
   login: string;
@@ -89,7 +93,8 @@ async function seedRepos(seeds: string[]): Promise<string[]> {
     WHERE event_type = 'WatchEvent' AND created_at > now() - INTERVAL 4 YEAR
       AND lower(splitByChar('/', repo_name)[1]) IN (${seeds.map((s) => `'${s.toLowerCase().replace(/'/g, "")}'`).join(",")})
     GROUP BY repo_name HAVING count() >= 5 ORDER BY count() DESC LIMIT 150`);
-  return [...new Set([...rows.map((r) => r[0]), ...own.map((r) => r[0])])];
+  const all = [...new Set([...rows.map((r) => r[0]), ...own.map((r) => r[0])])];
+  return all;
 }
 
 async function searchCandidates(): Promise<string[]> {
@@ -118,15 +123,17 @@ async function main() {
     cands.set(k, c);
   };
 
+  const starNames = XAI ? names.filter((n) => !n.startsWith("xai-org/")) : names;
+  const prNames = XAI ? [...new Set([...names, ...XAI_ORG_REPOS])] : names;
   const [stars, prs] = await Promise.all([
-    stargazersOfRepos(names, { minRepos: SEEDS_FILE ? 1 : 2, sinceYears: 3, limit: SEEDS_FILE ? 40000 : 15000 }),
-    contributorsOfRepos(names, { minRepos: 1, sinceYears: 3, limit: SEEDS_FILE ? 40000 : 15000 }),
+    stargazersOfRepos(starNames, { minRepos: XAI ? 2 : SEEDS_FILE ? 1 : 2, sinceYears: 3, limit: SEEDS_FILE ? 40000 : 15000 }),
+    contributorsOfRepos(prNames, { minRepos: 1, sinceYears: 3, limit: SEEDS_FILE ? 40000 : 15000 }),
   ]);
   console.log(`clickhouse: ${stars.length} starrers (>=2 repos), ${prs.length} PR/issue openers`);
   for (const s of stars) upsert(s.login, { starRepos: s.repoCount });
   for (const p of prs) upsert(p.login, { prRepos: p.repoCount });
 
-  const searched = await searchCandidates();
+  const searched = XAI ? [] : await searchCandidates();
   console.log(`user search: ${new Set(searched.map((s) => s.toLowerCase())).size} users`);
   const searchOnly = [...new Set(searched)].filter((l) => !cands.has(l.toLowerCase()));
   const extra = await interestFor(searchOnly, names);
@@ -141,7 +148,8 @@ async function main() {
   console.log(`profiles to fetch: ${pool.length} (cached: ${cacheSize()})`);
   const profiles = await cachedProfiles(pool.map((c) => c.login));
 
-  const dedupe = loadDedupe();
+  // Anyone already in the review sheet is skipped too (the xAI stream reports only new people)
+  const dedupe = loadDedupe([...DEFAULT_FILES, "~/Desktop/arca-final.csv"]);
   const skips: Record<string, number> = {};
   const skip = (r: string) => { skips[r] = (skips[r] ?? 0) + 1; };
   const kept: Array<Cand & { p: ProfileLite; region: Region; score: number }> = [];
@@ -178,7 +186,7 @@ async function main() {
             _id: t.login, status: "pending", depth: 1, parentRatings: [], discoveredVia: "discovery",
             scrapedConnections: { followers: false, following: false },
           },
-          $set: { priority: t.score, discovery: { starRepos: t.starRepos, prRepos: t.prRepos, viaSearch: t.viaSearch, region: t.region, mode: SEEDS_FILE ? "seed-peers" : "life-science" } },
+          $set: { priority: t.score + (XAI ? 600 : 0), ...(XAI ? { xaiStream: true } : {}), discovery: { starRepos: t.starRepos, prRepos: t.prRepos, viaSearch: t.viaSearch, region: t.region, mode: XAI ? "xai-peers" : SEEDS_FILE ? "seed-peers" : "life-science" } },
         },
         { upsert: true }
       );

@@ -3,7 +3,7 @@ import os from "os";
 import path from "path";
 
 // Previously sourced people (Moritz's CSVs on the Desktop). Matched by LinkedIn slug or normalized name.
-const DEFAULT_FILES = [
+export const DEFAULT_FILES = [
   "~/Desktop/arca-eng-candidates.csv",
   "~/Desktop/arca-hiring-network-matches.csv",
   "~/Desktop/arca-checkpoint500.csv",

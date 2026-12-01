@@ -20,7 +20,7 @@ async function main() {
   const before: Record<string, number> = {}, after: Record<string, number> = {};
   for (const u of docs) {
     hist(before, u.arcaFilter?.skipReasons ?? []);
-    const r = evaluateHardFilters(u.linkedinExperience);
+    const r = evaluateHardFilters(u.linkedinExperience, new Date(), u.location);
     hist(after, r.skipReasons);
     const pass = r.skipReasons.length === 0;
     if (pass) requeued++;
@@ -33,10 +33,10 @@ async function main() {
     );
   }
   // Already-rated users: refresh the stored filter result and demote anyone who no longer passes.
-  const rated = await users.find({ status: "processed", depth: { $gte: 1 }, linkedinExperience: { $ne: null } }).toArray();
+  const rated = await users.find({ status: "processed", linkedinExperience: { $ne: null } }).toArray();
   let demoted = 0;
   for (const u of rated) {
-    const r = evaluateHardFilters(u.linkedinExperience);
+    const r = evaluateHardFilters(u.linkedinExperience, new Date(), u.location);
     if (r.skipReasons.length) demoted++;
     if (!dry)
       await users.updateOne(

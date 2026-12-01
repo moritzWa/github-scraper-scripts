@@ -78,7 +78,8 @@ export interface HardFilterResult {
 
 export function evaluateHardFilters(
   li: LinkedInProfile | null | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  githubLocation?: string | null
 ): HardFilterResult {
   const res: HardFilterResult = {
     skipReasons: [], flags: [], school: null, schoolLabel: null, schoolBonus: 0, gradYear: null, gradYearEstimated: false, yoe: null,
@@ -206,6 +207,14 @@ export function evaluateHardFilters(
   const locText = [li.location, li.city, cur?.location].filter(Boolean).join(" | ");
   const regions = [li.location, li.city, cur?.location].map((l) => regionOf(l));
   res.region = regions.includes("NYC") ? "NYC" : regions.includes("SF") ? "SF" : regions.every((r) => r === "UNKNOWN") ? "UNKNOWN" : "OTHER";
+  // LinkedIn showed no city (e.g. just "United States"): fall back to the GitHub profile's own location
+  if (res.region === "UNKNOWN" && githubLocation) {
+    const gr = regionOf(githubLocation);
+    if (gr !== "UNKNOWN") {
+      res.region = gr;
+      if (gr !== "OTHER") res.flags.push(`location from GitHub profile: ${githubLocation}`);
+    }
+  }
   if (res.region === "OTHER") res.skipReasons.push(`location outside NYC/SF (${locText})`);
   else if (res.region === "UNKNOWN") res.flags.push("location unknown: check manually");
   else if (res.region === "SF") res.flags.push("SF, ranked below NYC");
