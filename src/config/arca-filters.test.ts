@@ -160,7 +160,7 @@ describe("evaluateHardFilters", () => {
 
 describe("titleGuard", () => {
   it("flags non-engineering titles", () => {
-    for (const t of ["Operations Solutions Coordinator", "Business Technology Solutions Associate", "AI Engineer (Pre-Sales)", "Scout", "Senior Engineering Manager", "Chief Executive Officer", "IT Specialist", "GMI Cloud Ambassador", "AI Deployment Strategist", "AI Training Specialist, Software Engineering"])
+    for (const t of ["Operations Solutions Coordinator", "Business Technology Solutions Associate", "AI Engineer (Pre-Sales)", "Scout", "Senior Engineering Manager", "Chief Executive Officer", "IT Specialist", "GMI Cloud Ambassador", "Office of the President", "Chief of Staff", "AI Deployment Strategist", "AI Training Specialist, Software Engineering"])
       expect(titleGuard(t), t).toMatch(/title guard/);
   });
   it("keeps engineering and technical-founder titles", () => {

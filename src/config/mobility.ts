@@ -6,7 +6,7 @@ export const MOBILITY_RANK: Record<Mobility, number> = { high: 0, medium: 1, low
 
 const STEALTH = /\b(stealth|independent|self[- ]employed|freelance|consultant|sabbatical|building something)\b/i;
 // "Y Combinator", "YC W24", "(YC S26)", "YC '26"
-const YC_RE = /\b(?:y\s?combinator|yc\s?([swxf])\s?'?(\d{2})\b|\(yc\)|yc[- ]backed|yc\s?'(\d{2}))/i;
+const YC_RE = /\b(?:y\s?combinator|yc\s?([swxfp])\s?'?(\d{2})\b|\(yc\)|yc[- ]backed|yc\s?'(\d{2}))/i;
 
 // Returns the YC batch year (e.g. 2026) when the text names a Y Combinator company, 0 when YC is named
 // without a batch, null when it is not mentioned.

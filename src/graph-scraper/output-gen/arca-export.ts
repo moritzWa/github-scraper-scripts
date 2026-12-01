@@ -26,6 +26,15 @@ const csvCell = (v: unknown) => {
 const yy = (y: number | null) => (y ? "'" + String(y).slice(2) : "");
 const key = (url?: string | null) => linkedinSlug(url) ?? String(url ?? "").toLowerCase();
 
+// where a person came from: stream, level/distance and the people or repos that led to them
+export function sourcePath(u: any): string {
+  if (u.deepStream) return `deep level ${u.deepLevel} (${u.deepEdge}): ${u.deepPath ?? ""}`;
+  if (u.quadStream) return `Quadrillion distance ${u.quadDistance ?? "?"}: ${(u.quadPath ?? []).join(" -> ")}`;
+  if (u.xaiSeed || u.xaiNoGh || u.xai) return `xAI alumni (${u.xai?.status ?? "?"})`;
+  const parents = (u.parentRatings ?? []).map((p: any) => p.parent).slice(0, 2).join(", ");
+  return `startup-seed graph depth ${u.depth ?? 0} (${u.discoveredVia ?? u.discovery?.mode ?? "?"})${parents ? ": " + parents : ""}`;
+}
+
 const REVIEW_COLS = ["outreach_priority", "moritz_notes", "review_status"];
 const LIST_ORDER: ListName[] = ["main", "tier_c", "revisit_later", "thin_evidence", "unlikely_to_leave"];
 const LIST_TITLE: Record<ListName, string> = {
@@ -146,19 +155,19 @@ async function main() {
   fs.writeFileSync(OUT + ".md", md.join("\n") + "\n");
 
   const header = ["name", "github_url", "linkedin_url", "school", "grad_year", "est_yoe", "location", "role", "company", "start_date", "tier", "mobility", "mobility_note", "reason", "github_signal",
-    "tier_before_caps", "list", "list_reason", "just_joined", "revisit_after", "life_sci_signal", "life_sci_reason", "ml_tag", "ml_note", "moritz_connection", "moritz_connections_at_company", "xai_connection", ...REVIEW_COLS];
+    "tier_before_caps", "list", "list_reason", "just_joined", "revisit_after", "life_sci_signal", "life_sci_reason", "ml_tag", "ml_note", "moritz_connection", "moritz_connections_at_company", "xai_connection", "score", "second_pass", "source_path", ...REVIEW_COLS];
   const csvRow = (r: any) =>
     [r.u.name, String(r.u._id).startsWith("li:") ? "" : "https://github.com/" + r.u._id, r.u.linkedinUrl, r.hf.school, r.hf.gradYear, r.hf.yoe, r.hf.region, r.hf.role, r.hf.company, r.hf.startDate, r.tier, r.mob.level, r.mob.note,
       reasonLine(r.u) + (r.hf.flags.length ? " | Flags: " + r.hf.flags.join("; ") : ""), ghSignal(r.u),
-      r.tierRaw, r.list, r.listReason, r.justJoined ? "yes" : "", r.revisit, lifeCell(r), r.life.reason, r.ml.tag, r.ml.note, r.conn, r.sharedAtCompany, r.u.xai?.status === "ex" ? "ex-xAI" : r.u.xai?.status === "current" ? "current xAI" : "", ...REVIEW_COLS.map((c) => r.review[c] ?? "")].map(csvCell).join(",");
+      r.tierRaw, r.list, r.listReason, r.justJoined ? "yes" : "", r.revisit, lifeCell(r), r.life.reason, r.ml.tag, r.ml.note, r.conn, r.sharedAtCompany, r.u.xai?.status === "ex" ? "ex-xAI" : r.u.xai?.status === "current" ? "current xAI" : "", r.score, r.u.secondPass ? "yes" : "no", sourcePath(r.u), ...REVIEW_COLS.map((c) => r.review[c] ?? "")].map(csvCell).join(",");
   fs.writeFileSync(OUT + ".csv", [header.join(",")].concat(rows.map(csvRow)).join("\n") + "\n");
 
   // NYC cut: everyone in NYC who was A/B before the caps; main list first, the rest below with their list label
   const nyc = rows.filter((r) => ["A", "B"].includes(r.tierRaw) && r.hf.region === "NYC");
-  const nycHeader = ["list", "tier", "name", "linkedin_url", "role", "company", "school", "grad_year", "mobility", "just_joined", "revisit_after", "life_sci_signal", "ml_tag", "moritz_connection", "moritz_connections_at_company", "reason", ...REVIEW_COLS];
+  const nycHeader = ["list", "tier", "score", "source_path", "name", "linkedin_url", "role", "company", "school", "grad_year", "mobility", "just_joined", "revisit_after", "life_sci_signal", "ml_tag", "moritz_connection", "moritz_connections_at_company", "reason", ...REVIEW_COLS];
   fs.writeFileSync(
     OUT + "-nyc.csv",
-    [nycHeader.join(",")].concat(nyc.map((r) => [r.list, r.tier, r.u.name, r.u.linkedinUrl, r.hf.role, r.hf.company, r.hf.school, r.hf.gradYear, `${r.mob.level} (${r.mob.note})`, r.justJoined ? "yes" : "", r.revisit, lifeCell(r) + (r.life.level ? ": " + r.life.reason : ""), r.ml.tag, r.conn, r.sharedAtCompany, shortReason(r.u), ...REVIEW_COLS.map((c) => r.review[c] ?? "")].map(csvCell).join(","))).join("\n") + "\n"
+    [nycHeader.join(",")].concat(nyc.map((r) => [r.list, r.tier, r.score, sourcePath(r.u), r.u.name, r.u.linkedinUrl, r.hf.role, r.hf.company, r.hf.school, r.hf.gradYear, `${r.mob.level} (${r.mob.note})`, r.justJoined ? "yes" : "", r.revisit, lifeCell(r) + (r.life.level ? ": " + r.life.reason : ""), r.ml.tag, r.conn, r.sharedAtCompany, shortReason(r.u), ...REVIEW_COLS.map((c) => r.review[c] ?? "")].map(csvCell).join(","))).join("\n") + "\n"
   );
   const nycLine = (r: any, i: number) =>
     `${i + 1}. [${r.u.name}](${r.u.linkedinUrl}), ${r.hf.role ?? "?"} @ ${r.hf.company ?? "?"}, ${r.hf.school ?? "school n/a"} ${yy(r.hf.gradYear)}. Tier ${r.tier}, mobility ${r.mob.level} (${r.mob.note}), ${r.ml.tag}, life-sci ${lifeCell(r)}${r.life.level ? " (" + r.life.reason + ")" : ""}${r.conn ? ", Moritz " + r.conn : ""}${r.revisit ? ", revisit after " + r.revisit : ""}. ${shortReason(r.u)}${r.review.outreach_priority ? ` [Review: ${r.review.outreach_priority}${r.review.moritz_notes ? " - " + r.review.moritz_notes : ""}]` : ""}`;

@@ -20,7 +20,7 @@ async function main() {
   await client.connect();
   const users = client.db(process.env.MONGODB_DB).collection<any>("users");
   const connections = loadConnections();
-  const known = loadDedupe(["~/.local/share/arca-scraper-backups/pre-deep-arca-final.csv", "~/Desktop/arca-xai.csv", "~/Desktop/arca-quadrillion.csv", "~/Desktop/arca-eng-candidates.csv"]);
+  const known = loadDedupe(["~/.local/share/arca-scraper-backups/pre-top500-arca-final.csv", "~/Desktop/arca-xai.csv", "~/Desktop/arca-quadrillion.csv", "~/Desktop/arca-eng-candidates.csv"]);
   const rows: any[] = [];
   const skips: Record<string, number> = {};
   const skip = (k: string) => { skips[k] = (skips[k] ?? 0) + 1; };

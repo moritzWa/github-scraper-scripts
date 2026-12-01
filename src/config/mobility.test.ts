@@ -18,6 +18,7 @@ describe("mobility", () => {
   it("detects YC batches and treats recent YC founders as low mobility", () => {
     expect(ycBatchYear("Co-founder @ Epsilab (YC S26)")).toBe(2026);
     expect(ycBatchYear("backed by Y Combinator")).toBe(0);
+    expect(ycBatchYear("Vespin (YC P26)")).toBe(2026);
     expect(ycBatchYear("Building tools")).toBeNull();
     expect(mobility({ company: "Epsilab", role: "Co-Founder", isFounder: true, hireability: 2, ycText: "Epsilab (YC S26)", now: new Date("2026-11-30") }).level).toBe("low");
     expect(mobility({ company: "OldCo", role: "Co-Founder", isFounder: true, hireability: 3, ycText: "YC W19", now: new Date("2026-11-30") }).note).not.toMatch(/YC/);
