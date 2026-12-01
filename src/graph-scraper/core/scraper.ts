@@ -173,6 +173,7 @@ function nextUserPipeline(): any[] {
         status: "pending",
         ...(process.env.XAI_STREAM ? { xaiStream: true } : {}),
         ...(process.env.XAI_SEEDS_ONLY ? { xaiSeed: true } : {}),
+        ...(process.env.ONLY_FLAG ? { [process.env.ONLY_FLAG]: true } : {}),
         priority: { $gte: MIN_PRIORITY },
         $or: [
           { depth: { $lte: 1 } }, // seeds + their direct connections get a free pass

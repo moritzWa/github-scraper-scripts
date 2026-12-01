@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { employerTokens, nameVariants, verifyHandle } from "./resolve.js";
+import { employerTokens, nameVariants, verifyHandle, verifyViaSite } from "./resolve.js";
 
 const person = (over: any = {}) => ({
   url: "https://linkedin.com/in/roland-gavrilescu", name: "Roland Gavrilescu", location: "United States", education: [],
@@ -24,5 +24,15 @@ describe("verifyHandle", () => {
   it("handles nicknames in LinkedIn names", () => {
     expect(nameVariants("Yuhuai(Tony) Wu")).toEqual(["Yuhuai Wu", "Tony Wu"]);
     expect(nameVariants("Kezhen (Kevin) Chen")).toEqual(["Kezhen Chen", "Kevin Chen"]);
+  });
+  it("verifies a handle through the person's own website", () => {
+    const site = { url: "https://roland.dev/about", text: "Roland Gavrilescu builds agents, previously at xAI. GitHub: rolandgvc", githubLogins: ["rolandgvc"] };
+    expect(verifyViaSite(person(), gh({ bio: null }), { ...site, url: "https://www.getprog.ai/profile/roland" })).toBeNull();
+    expect(verifyViaSite(person(), gh({ bio: null }), { ...site, text: "Roland Gavrilescu. GitHub: rolandgvc" })).toBeNull();
+    expect(verifyViaSite(person(), gh({ bio: null }), site)?.evidence[0]).toMatch(/personal site/);
+    expect(verifyViaSite(person(), gh({ bio: null, name: "Someone Else" }), site)).toBeNull();
+    expect(verifyViaSite(person(), gh({ bio: null, name: null, websiteUrl: "roland.dev" }), site)?.evidence[0]).toMatch(/same site/);
+    expect(verifyViaSite(person(), gh(), { ...site, githubLogins: ["other"] })).toBeNull();
+    expect(verifyViaSite(person(), gh(), { ...site, text: "Nobody here" })).toBeNull();
   });
 });

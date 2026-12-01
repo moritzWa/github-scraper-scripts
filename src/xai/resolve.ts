@@ -53,3 +53,23 @@ export function verifyHandle(p: ExaPerson, gh: ProfileLite): Resolution | null {
   }
   return evidence.length ? { login: gh.login, evidence } : null;
 }
+
+// Evidence from a personal website: the page names the person and links to the GitHub login, and the GitHub
+// profile agrees. Aggregator / mirror sites (getprog.ai, devpost, nitter...) are not personal sites.
+export const AGGREGATOR_HOST = /(getprog\.ai|nitter\.|devpost\.com|aideeply\.com|peoplepill|opengraph|wikitia|signalhire|rocketreach|zoominfo|crunchbase|f6s\.com|angel\.co|wellfound|kaggle\.com)/i;
+
+export function verifyViaSite(p: ExaPerson, gh: ProfileLite, site: { url: string; text: string; githubLogins: string[] }): Resolution | null {
+  if (AGGREGATOR_HOST.test(site.url)) return null;
+  if (!site.githubLogins.some((l) => l.toLowerCase() === gh.login.toLowerCase())) return null;
+  const lower = site.text.toLowerCase();
+  const parts = nameVariants(p.name)[0].toLowerCase().split(" ").filter(Boolean);
+  const nameOnSite = parts.length >= 2 && lower.includes(parts[0]) && lower.includes(parts[parts.length - 1]);
+  if (!nameOnSite) return null;
+  const host = (u?: string | null) => { try { return new URL(u!.startsWith("http") ? u! : "https://" + u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+  const nameOk = nameVariants(p.name).some((n) => gh.name && nameAgrees(gh.name, n));
+  const hostOk = !!host(gh.websiteUrl) && host(gh.websiteUrl) === host(site.url);
+  // the page must also tie the person to xAI, an employer or school from the LinkedIn profile
+  const tie = XAI_TEXT.test(site.text) || employerTokens(p).some((t) => lower.includes(t)) || p.education.some((e) => e.school && lower.includes(e.school.toLowerCase()));
+  if (!(hostOk || (nameOk && tie))) return null;
+  return { login: gh.login, evidence: [`personal site ${site.url} names ${p.name} and links github.com/${gh.login}${hostOk ? "; GitHub website field points to the same site" : "; GitHub name agrees and the page mentions xAI/employer/school"}`] };
+}

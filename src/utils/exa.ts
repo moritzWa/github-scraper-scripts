@@ -159,3 +159,37 @@ export async function exaProfileByUrl(name: string, url: string): Promise<ExaPer
   const people = await exaPeople(`${name} ${slug.replace(/-/g, " ")}`, 8);
   return people.find((p) => p.url.toLowerCase().includes("/in/" + slug)) ?? null;
 }
+
+export interface ExaWebResult {
+  url: string;
+  title: string;
+}
+
+// Plain web search (no people category), optionally restricted to domains. Same budget guard as exaPeople.
+export async function exaWeb(query: string, opts: { includeDomains?: string[]; excludeDomains?: string[]; numResults?: number } = {}): Promise<ExaWebResult[]> {
+  if (exaSpend.usd >= budget()) throw new ExaBudgetError(`Exa budget $${budget()} reached (spent $${exaSpend.usd.toFixed(2)})`);
+  const key = process.env.EXA_API_KEY;
+  if (!key) throw new Error("EXA_API_KEY is not set");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch("https://api.exa.ai/search", {
+        method: "POST",
+        headers: { "x-api-key": key, "Content-Type": "application/json" },
+        body: JSON.stringify({ query, numResults: opts.numResults ?? 5, ...(opts.includeDomains ? { includeDomains: opts.includeDomains } : {}), ...(opts.excludeDomains ? { excludeDomains: opts.excludeDomains } : {}) }),
+        signal: AbortSignal.timeout(45000),
+      });
+      if (res.status === 402 || res.status === 401 || res.status === 403) throw new ExaBudgetError(`Exa ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); continue; }
+      const json: any = await res.json();
+      exaSpend.searches++;
+      exaSpend.usd += json?.costDollars?.total ?? 0.007;
+      fs.mkdirSync("output", { recursive: true });
+      fs.writeFileSync(SPEND_FILE, JSON.stringify(exaSpend));
+      return (json?.results ?? []).map((r: any) => ({ url: r.url, title: r.title ?? "" }));
+    } catch (err) {
+      if (err instanceof ExaBudgetError) throw err;
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    }
+  }
+  return [];
+}
