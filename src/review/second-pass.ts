@@ -21,7 +21,7 @@ dotenv.config();
 
 export const REVIEWED_KEYS = ["builder_signal", "role_fit", "ai_agent_experience", "talent_magnet", "seniority_fit", "tech_stack_fit"] as const;
 export type ReviewedKey = (typeof REVIEWED_KEYS)[number];
-const MODEL = "gpt-4.1";
+const MODEL = process.env.SECOND_PASS_MODEL ?? "gpt-4.1";
 
 const Judgement = z.object({
   score: z.number().nullable().describe("Tier 0-3, or null when the evidence is unknown/private"),

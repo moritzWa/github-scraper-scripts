@@ -148,7 +148,11 @@ export interface EvidenceFloor {
 // with >=500 contributions/yr. Sagar Hedaoo (459 contributions, top repo 2 stars) fails all four.
 export function evidenceFloor(u: any): EvidenceFloor {
   const contribs = u.contributions?.totalSum ?? 0;
-  const repos: any[] = u.dossier?.repos ?? [];
+  // Without a second-pass dossier fall back to the stored top repositories (stars, last push); no commit counts there.
+  const hasDossier = !!u.dossier?.repos;
+  const repos: any[] = hasDossier
+    ? u.dossier.repos
+    : (u.recentRepositories ?? []).map((r: any) => ({ name: r.name, stars: r.stargazers_count ?? 0, commitsLast12m: r.pushed_at && Date.now() - new Date(r.pushed_at).getTime() < 365 * 864e5 ? 10 : 0 }));
   const signals: string[] = [];
   if (contribs >= 800) signals.push(`${contribs} contributions/yr`);
   const top = repos.reduce((m, r) => Math.max(m, r.stars ?? 0), 0);
@@ -162,7 +166,7 @@ export function evidenceFloor(u: any): EvidenceFloor {
   return {
     signals,
     passes,
-    note: passes ? signals.join(", ") : `thin public GitHub: ${contribs} contributions/yr, top repo ${top} stars, ${live.length} active repos${u.secondPass?.review?.builder_signal?.score == null && u.secondPass ? ", builder unknown" : ""}`,
+    note: passes ? signals.join(", ") : `thin public GitHub: ${contribs} contributions/yr, top repo ${top} stars, ${live.length} active repos${builderUnknown ? ", builder unknown" : ""}${hasDossier ? "" : " (no repo review yet)"}`,
   };
 }
 

@@ -48,6 +48,10 @@ export function parseExaResults(json: any): ExaPerson[] {
     });
 }
 
+// Every people result seen in this process, by LinkedIn slug: a profile found by name search is not searched again by URL
+const seenBySlug = new Map<string, ExaPerson>();
+const slugOf = (url: string) => url.match(/linkedin\.com\/in\/([^/?#]+)/i)?.[1]?.toLowerCase() ?? "";
+
 export async function exaPeople(query: string, numResults = 10): Promise<ExaPerson[]> {
   if (exaSpend.usd >= budget()) throw new ExaBudgetError(`Exa budget $${budget()} reached (spent $${exaSpend.usd.toFixed(2)})`);
   const key = process.env.EXA_API_KEY;
@@ -71,7 +75,9 @@ export async function exaPeople(query: string, numResults = 10): Promise<ExaPers
       exaSpend.usd += json?.costDollars?.total ?? 0.007;
       fs.mkdirSync("output", { recursive: true });
       fs.writeFileSync(SPEND_FILE, JSON.stringify(exaSpend));
-      return parseExaResults(json);
+      const parsed = parseExaResults(json);
+      for (const p of parsed) seenBySlug.set(slugOf(p.url), p);
+      return parsed;
     } catch (e) {
       if (e instanceof ExaBudgetError) throw e;
       lastErr = e;
@@ -156,6 +162,8 @@ export function exaToLinkedInProfile(p: ExaPerson): any {
 export async function exaProfileByUrl(name: string, url: string): Promise<ExaPerson | null> {
   const slug = url.match(/linkedin\.com\/in\/([^/?#]+)/i)?.[1]?.toLowerCase();
   if (!slug) return null;
+  const cached = seenBySlug.get(slug);
+  if (cached) return cached;
   const people = await exaPeople(`${name} ${slug.replace(/-/g, " ")}`, 8);
   return people.find((p) => p.url.toLowerCase().includes("/in/" + slug)) ?? null;
 }

@@ -2,7 +2,7 @@ import { Octokit } from "@octokit/core";
 import dotenv from "dotenv";
 import { Collection, MongoClient } from "mongodb";
 import { DbGraphUser } from "../types.js";
-import { creditsUsed, saveUsage, usageSummary } from "../../utils/usage.js";
+import { creditsUsed, saveUsage, usage, usageSummary } from "../../utils/usage.js";
 import { topProfiles } from "./profils.js";
 import { RapidAPICreditsExhaustedError } from "./scraper-helpers/linkedin-research.js";
 import {
@@ -148,7 +148,7 @@ async function initializeDatabase(usersCol: Collection<DbGraphUser>) {
 
   // Re-queue processed users whose connections weren't scraped (only if rated well enough).
   // Stream runs (XAI_STREAM / QUAD_STREAM) must not flip other streams' processed users back to pending.
-  const streamRun = !!(process.env.XAI_STREAM || process.env.QUAD_STREAM || process.env.NO_REQUEUE);
+  const streamRun = !!(process.env.XAI_STREAM || process.env.QUAD_STREAM || process.env.DEEP_STREAM || process.env.NO_REQUEUE);
   const requeued = streamRun ? { modifiedCount: 0 } : await usersCol.updateMany(
     {
       status: "processed",
@@ -175,6 +175,7 @@ function nextUserPipeline(): any[] {
         status: "pending",
         ...(process.env.XAI_STREAM ? { xaiStream: true } : {}),
         ...(process.env.QUAD_STREAM ? { quadStream: true } : {}),
+        ...(process.env.DEEP_STREAM ? { deepStream: true } : {}),
         ...(process.env.XAI_SEEDS_ONLY ? { xaiSeed: true } : {}),
         ...(process.env.ONLY_FLAG ? { [process.env.ONLY_FLAG]: true } : {}),
         priority: { $gte: MIN_PRIORITY },
@@ -224,6 +225,11 @@ async function main() {
   const claimNext = (): Promise<DbGraphUser | null> => {
     const run = claimLock.then(async () => {
       if (stop || claimed >= MAX_USERS) return null;
+      if (usage.llm.usd >= Number(process.env.MAX_LLM_USD ?? Infinity)) {
+        if (!stop) console.log(`LLM budget reached (${usage.llm.usd.toFixed(2)}). Stopping.`);
+        stop = true;
+        return null;
+      }
       if (creditsUsed() >= MAX_CREDITS) {
         if (!stop) console.log(`Credit budget reached (${creditsUsed()} >= ${MAX_CREDITS}). Stopping.`);
         stop = true;

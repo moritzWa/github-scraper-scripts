@@ -36,7 +36,15 @@ function createIgnoredUser(
 
 async function calculateUserRating(user: GraphUser, webResearchInfo: any) {
   console.log(`[${user.login}] Calling rateUserV3...`);
-  const ratingData = await rateUserV3(user, webResearchInfo);
+  // RATING_PREFILTER=<min score>: cheap gpt-4o-mini pass first; gpt-4.1 only for people the cheap pass does not rule out
+  let ratingData = await rateUserV3(user, webResearchInfo, process.env.RATING_PREFILTER ? "gpt-4o-mini" : "gpt-4.1");
+  let ratingModel = process.env.RATING_PREFILTER ? "gpt-4o-mini" : "gpt-4.1";
+  if (process.env.RATING_PREFILTER && ratingData.score >= Number(process.env.RATING_PREFILTER)) {
+    const strong = await rateUserV3(user, webResearchInfo, "gpt-4.1");
+    ratingData = { ...strong };
+    ratingModel = "gpt-4.1";
+  }
+  (user as any).ratingModel = ratingModel;
 
   // Add rating data to the user object
   user.rating = ratingData.score;

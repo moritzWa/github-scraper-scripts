@@ -223,7 +223,8 @@ export async function rateUserV3(
   webResearchInfo: {
     openAI: WebResearchResult;
     gemini: WebResearchResult | null;
-  }
+  },
+  model: string = "gpt-4.1"
 ): Promise<{
   reasoning: string | undefined;
   score: number;
@@ -263,7 +264,7 @@ export async function rateUserV3(
 
   console.log(`[${user.login}] Sending rating prompt to OpenAI...`);
   const ratingResult = await openai.beta.chat.completions.parse({
-    model: "gpt-4.1",
+    model,
     messages: [{ role: "user", content: ratingPromptContent }],
     response_format: zodResponseFormat(RatingResponseSchema, "engineer_rating"),
   });

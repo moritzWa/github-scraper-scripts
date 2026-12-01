@@ -26,7 +26,8 @@ const RAPID_COST: Record<string, number> = { "/enrich-lead": 2, "/get-company-by
 const OVERAGE_USD_PER_CREDIT = 0.012;
 
 export function recordLlm(model: string, inTok = 0, outTok = 0, extraUsd = 0) {
-  const key = Object.keys(PRICES).find((k) => model.startsWith(k)) ?? "gpt-4o";
+  // longest matching key wins: "gpt-4o-mini-..." must not match "gpt-4o"
+  const key = Object.keys(PRICES).filter((k) => model.startsWith(k)).sort((a, b) => b.length - a.length)[0] ?? "gpt-4o";
   const [pin, pout] = PRICES[key];
   const usd = (inTok * pin + outTok * pout) / 1e6 + extraUsd;
   usage.llm.calls++;

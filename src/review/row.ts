@@ -48,7 +48,8 @@ export function buildRow(u: any, opts: { connections?: Map<string, Connection>; 
   });
   const justJoined = hf.monthsAtCompany != null && hf.monthsAtCompany < 12;
   const mob = justJoined ? { ...mob0, note: `${mob0.note}; just joined (${hf.monthsAtCompany} month${hf.monthsAtCompany === 1 ? "" : "s"}): early to move, revisit after ${revisitAfter(hf.startDate)}` } : mob0;
-  const floor = u.secondPass ? evidenceFloor(u) : { passes: true, note: "no second pass", signals: [] as string[] };
+  // LinkedIn-only people have no public code at all (capped at B elsewhere); everyone else needs public evidence
+  const floor = u.linkedinOnly ? { passes: true, note: "linkedin_only", signals: [] as string[] } : evidenceFloor(u);
   const cls = classify({ tierRaw, mobility: mob.level, mobilityNote: mob.note, mobilityStructural: mob.structural, monthsAtCompany: hf.monthsAtCompany ?? null, floorPasses: floor.passes, floorNote: floor.note });
   const conn = opts.connections?.get(linkedinSlug(u.linkedinUrl) ?? "");
   return {
