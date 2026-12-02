@@ -37,6 +37,7 @@ describe("role kinds and primary role", () => {
   it("non-engineering and honorary roles", () => {
     for (const t of ["Senior Product Manager", "Technical Program Manager", "Board Member", "GMI Cloud Ambassador", "Campus Lead", "Developer Relations", "Community Lead", "Scout", "Advisor", "Mentor", "Investor"]) expect(["non-engineering", "honorary", "community"], t).toContain(roleKind({ title: t, company: "X" }));
     expect(roleKind({ title: "Developer Advocate", company: "X" })).toBe("community");
+    expect(roleKind({ title: "Google Developer Expert, Pytorch", company: "Google Developer Experts" })).toBe("honorary");
     expect(roleKind({ title: "Product Engineer", company: "X" })).toBe("engineering");
     expect(roleKind({ title: "Founding Engineer", company: "X" })).toBe("engineering");
     expect(roleKind({ title: "Co-Founder & CTO", company: "X" })).toBe("engineering");

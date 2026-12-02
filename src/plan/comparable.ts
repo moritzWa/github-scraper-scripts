@@ -41,16 +41,13 @@ async function main() {
   // calibration anchor
   const mo = JSON.parse(fs.readFileSync("output/moritz-exa.json", "utf8"));
   const mdoc = await users.findOne({ _id: "moritzWa" });
-  const li = mo.li;
+  // Moritz is now co-founder of Arca (LinkedIn via Exa still shows "Founding Eng @ Stealth", Aug 2026)
+  const li = { ...mo.li, experiences: [{ company: "Arca", title: "Co-Founder", location: "New York", description: "", date_range: "", duration: "", start_month: 8, start_year: 2026, end_month: "", end_year: "", is_current: true, job_type: "" }, ...mo.li.experiences.filter((e: any) => !(e.company === "Stealth" && e.is_current))] };
   const anchorUser = { ...mdoc, linkedinExperience: li, arcaFilter: evaluateHardFilters(li, new Date(), "New York"), rating: null, secondPass: null };
   const anchor: Ranked = { id: "moritzWa", name: "Moritz Wallawitsch (anchor)", linkedin: "https://www.linkedin.com/in/moritzw", github: "https://github.com/moritzWa", sheet: { tier: "", list: "", review: "", priority: "", location: "NYC" }, f: features(anchorUser), unrated: true, anchor: true };
   const all = out.filter((r) => !r.f.excluded).sort((a, b) => b.f.total - a.f.total);
-  const pos = all.filter((r) => r.f.total > anchor.f.total).length + 1;
-  fs.writeFileSync("output/comparable-ranked.json", JSON.stringify({ at: new Date().toISOString(), population: out.length, skippedOther, tooSeniorIncluded, excluded: out.filter((r) => r.f.excluded).map((r) => ({ name: r.name, why: r.f.excluded, sheet: r.sheet })), anchor, anchorPosition: pos, ranked: all }, null, 1));
+  fs.writeFileSync("output/comparable-ranked.json", JSON.stringify({ at: new Date().toISOString(), population: out.length, skippedOther, tooSeniorIncluded, excluded: out.filter((r) => r.f.excluded).map((r) => ({ name: r.name, why: r.f.excluded, sheet: r.sheet })), anchor, ranked: all }, null, 1));
   console.log("population", out.length, "excluded", out.length - all.length, "skippedOther", skippedOther, "tooSeniorIncluded", tooSeniorIncluded);
-  console.log("anchor total", anchor.f.total.toFixed(1), "would rank", pos, "of", all.length);
-  const a = anchor.f; console.log("anchor parts: tech", a.tech.score.toFixed(0), "tier1", a.tier1.score.toFixed(0), "founder", a.founder.score.toFixed(0), "life", a.life.grade, "avail", a.avail.score, "|", a.founder.outcome.join(" ; "), "|", a.tier1.lines.join(" ; "));
-  all.slice(0, 40).forEach((r, i) => console.log(i + 1, r.name, "|", r.f.current.slice(0, 40), "|", r.f.total.toFixed(1), "t", r.f.tech.score.toFixed(0), "t1", r.f.tier1.score.toFixed(0), "f", r.f.founder.score.toFixed(0), r.f.life.grade, "av", r.f.avail.score, r.sheet.tier + "/" + r.sheet.list, r.unrated ? "UNRATED" : ""));
   await client.close();
 }
 if (process.argv[2] === "rank") main().catch((e) => { console.error(e); process.exit(1); });

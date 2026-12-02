@@ -38,7 +38,7 @@ export function isMarketplaceContract(e: Exp): boolean {
 }
 
 // Not engineering employment: ambassador, campus lead, devrel, community, scout, investor, board, advisor, mentor, volunteer...
-const HONORARY = /\b(board (member|of (directors|advisors))|director on the board|advis(or|ory)|mentor|volunteer|trustee|ambassador|campus (lead|ambassador|rep(resentative)?)|student (ambassador|leader)|scout|angel investor|investor|venture partner|judge|speaker|organizer|member$|fellow(ship)? \(non|alumn)\b/i;
+const HONORARY = /\b(developer expert|\bgde\b|\bmvp\b|champion|board (member|of (directors|advisors))|director on the board|advis(or|ory)|mentor|volunteer|trustee|ambassador|campus (lead|ambassador|rep(resentative)?)|student (ambassador|leader)|scout|angel investor|investor|venture partner|judge|speaker|organizer|member$|fellow(ship)? \(non|alumn)\b/i;
 const COMMUNITY = /\b(developer relations|devrel|developer advocate|advocate|evangelist|community (manager|lead|builder|ambassador|organizer|member)|\bcommunity\b)\b/i;
 const NON_ENG_FUNCTION = /\b(product (manager|owner|lead|marketing|operations)|program(me)? manager|project manager|technical program manager|\btpm\b|scrum master|ux (researcher|designer)|designer|recruit(er|ing)|talent|sales|account (executive|manager)|business development|marketing|operations|chief of staff|office of the (ceo|president)|customer success|support specialist|biologist|researcher)\b/i;
 const ENGINEERING_TITLE = /\b(engineer|engineering|developer|software|swe|mts|member of technical staff|programmer|architect|tech lead|cto|full[- ]?stack|machine learning|data scientist)\b/i;
@@ -48,6 +48,7 @@ export type RoleKind = "engineering" | "founder" | "contractor" | "honorary" | "
 export function roleKind(e: Exp): RoleKind {
   if (isMarketplaceContract(e)) return "contractor";
   const t = e.title ?? "";
+  if (/\b(developer expert|\bgde\b)\b/i.test(t)) return "honorary";
   if (COMMUNITY.test(t) && !/\b(engineer|engineering)\b/i.test(t)) return "community";
   if (HONORARY.test(t) && !/\b(engineer|developer|cto|founder|founding)\b/i.test(t)) return "honorary";
   const eng = ENGINEERING_TITLE.test(t) || /\bfounding\b/i.test(t);

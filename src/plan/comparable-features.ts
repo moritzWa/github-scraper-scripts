@@ -5,6 +5,7 @@ import { evaluateHardFilters, titleGuard } from "../config/arca-filters.js";
 import { announcedFunding, mobility, ycBatchYear } from "../config/mobility.js";
 import { isMarketplaceContract, roleKind } from "../config/roles.js";
 import { lifeSciSignal } from "../review/signals.js";
+import { ReachInput, sanityFlags } from "./reachability.js";
 
 const NOW = new Date();
 const nowIdx = NOW.getFullYear() * 12 + NOW.getMonth() + 1;
@@ -52,9 +53,12 @@ export interface Features {
   school: string; gradYear: number | null; gradVerified: string;
   current: string; location: string; rolesSummary: string;
   excluded: string;
+  reach: ReachInput;
+  sanity: string[];
 }
 
-export const WEIGHTS = { tech: 0.4, tier1: 0.25, founder: 0.2, life: 0.05, avail: 0.1 };
+// Availability is no longer a weight: the reachability gate (reachability.ts) decides eligibility and R1 > R2 breaks ties.
+export const WEIGHTS = { tech: 0.3, tier1: 0.15, founder: 0.35, life: 0.1 };
 
 export function features(u: any): Features {
   const li = u.linkedinExperience ?? {};
@@ -149,7 +153,7 @@ export function features(u: any): Features {
   if (!hf.company) { av = 95; availEv = "no current role listed (between roles / stealth?)"; }
   if (hf.marketplaceContractor) availEv += "; side marketplace-contract gig ignored";
 
-  const total = techScore * WEIGHTS.tech + t1Score * WEIGHTS.tier1 + founderScore * WEIGHTS.founder + lifeScore * WEIGHTS.life + Math.max(0, Math.min(100, av)) * WEIGHTS.avail;
+  const total = techScore * WEIGHTS.tech + t1Score * WEIGHTS.tier1 + founderScore * WEIGHTS.founder + lifeScore * WEIGHTS.life;
 
   // exclusions: marketplace-contractor-only and non-engineering titles
   let excluded = "";
@@ -158,6 +162,21 @@ export function features(u: any): Features {
   else if (guard) excluded = guard.replace(/ \(capped.*\)/, "");
   else if (!eng.length && !founderRoles.length) excluded = "no engineering or founder role in history";
 
+  // reachability inputs (all open roles that are not marketplace gigs) and sanity flags
+  const isOpen = (e: any) => e.is_current || (!e.end_year && !e.end_month && e.start_year);
+  const currents = exps.filter((e) => isOpen(e) && !isMarketplaceContract(e)).map((e) => ({ title: e.title ?? "", company: e.company ?? "", startYear: e.start_year, startMonth: e.start_month }));
+  const endedE = exps.filter((e) => e.end_year).sort((a, b) => idx(b.end_year, b.end_month || 12) - idx(a.end_year, a.end_month || 12))[0];
+  const lastEndedYm = endedE ? (endedE.end_month ? `${endedE.end_year}-${String(endedE.end_month).padStart(2, "0")}` : `${endedE.end_year}`) : null;
+  const reach: ReachInput = {
+    name: u.name ?? u._id, currents, primary: hf.role || hf.company ? { title: hf.role ?? "", company: hf.company ?? "", startYear: Number(String(hf.startDate ?? "").slice(0, 4)) || null, startMonth: Number(String(hf.startDate ?? "").slice(5, 7)) || null } : null,
+    tenureStart: hf.startDate ?? null, lastEndedYm: hf.company ? null : lastEndedYm, insights: u.currentCompanyInsights ?? null, followers: u.followers ?? null,
+    profileText: [li.headline, (li.about ?? "").slice(0, 600), u.bio, ...exps.filter((e) => isOpen(e)).slice(0, 3).map((e) => `${e.company} ${e.title} ${(e.description ?? "").slice(0, 400)}`)].filter(Boolean).join(" | "),
+    engineeringEvidence: eng.length > 0 && engYears >= 2,
+  };
+  const sanity = sanityFlags({
+    followers: u.followers, tenureMonths: hf.monthsAtCompany, startYear: Number(String(hf.startDate ?? "").slice(0, 4)) || null,
+    founderScore, founderOutcomes: outcome.length, verified: false, headline: li.headline, about: li.about, hasEngineeringHistory: eng.length > 0 || founderEngRoles.length > 0,
+  });
   const gradVerified = hf.gradYear ? (hf.gradYearEstimated ? "estimated" : "verified") : "unknown";
   const rolesSummary = lines.filter((r) => r.years >= 0.3 && r.kind !== "honorary").slice(0, 8).map((r) => `${r.title} @ ${r.company} (${r.from}..${r.to})`).join("; ");
   return {
@@ -167,6 +186,6 @@ export function features(u: any): Features {
     life: { grade, score: lifeScore, evidence: ls.reason },
     avail: { score: av, evidence: availEv, mobility: mob.level },
     total, school: hf.school ?? "school unknown", gradYear: hf.gradYear, gradVerified,
-    current: hf.role ? `${hf.role} @ ${hf.company}` : "no current role", location: hf.region, rolesSummary, excluded,
+    current: hf.role ? `${hf.role} @ ${hf.company}` : "no current role", location: hf.region, rolesSummary, excluded, reach, sanity,
   };
 }

@@ -1,0 +1,1920 @@
+[
+ {
+  "id": "artman",
+  "name": "Tuomas Artman",
+  "expect": "R3",
+  "input": {
+   "name": "Tuomas Artman",
+   "currents": [
+    {
+     "title": "Co-Founder",
+     "company": "Linear",
+     "startYear": 2019,
+     "startMonth": 4
+    }
+   ],
+   "primary": {
+    "title": "Co-Founder",
+    "company": "Linear",
+    "startYear": 2019,
+    "startMonth": 4
+   },
+   "tenureStart": "2019-04",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 445,
+   "profileText": "Co-Founder, CTO at Linear | I'm an engineer, manager and entrepreneur. I've spend most of my professional years creating and overseeing the creation of awesome applications, sites, campaigns and games. I've lead technology teams and competencies in small and big companies and have found a few startups of my own.\n\nI've always had a strong urge to master new technologies not only to be more efficient, but ultimately to be able to create even better user experiences, interfaces and services. Interest in highly visual, engaging and easy to use interfaces, applications and services have driven me almost twenty years in this i | Co-founder @ Linear. Previously staff engineer @ Uber | Linear Co-Founder A new species of product tool. Purpose-built for modern teams with AI workflows at its core, Linear sets a new standard for planning and building products.",
+   "engineeringEvidence": true,
+   "priorText": "Linear: Raised $82M Series C at $1.25B valuation (Accel, Sequoia et al). Profitable, high adoption by top startups.",
+   "web": {
+    "company": "Linear",
+    "companyStatus": "acquired",
+    "raisedUsd": 134200000,
+    "lastRoundUsd": 99000000,
+    "lastRoundStage": "secondary",
+    "valuationUsd": 2500000000,
+    "employees": 118,
+    "users": 40000,
+    "arrUsd": 100000000,
+    "ycBatch": "/",
+    "hot": true,
+    "joinedRole": "2019-04",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Tuomas Artman is Co-Founder & CTO at Linear (acquired; $100M ARR, $2.5B valuation, $134M raised, 118 employees, 40k+ customers, as of 2026, from Sacra, CB Insights, GetLatka, Business Insider)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No mention of bio, pharma, health, or clinical work in any roles or snippets."
+  }
+ },
+ {
+  "id": "dzhulgakov",
+  "name": "Dmytro Dzhulgakov",
+  "expect": "R3",
+  "input": {
+   "name": "Dmytro Dzhulgakov",
+   "currents": [
+    {
+     "title": "CTO, Co-Founder",
+     "company": "Fireworks AI",
+     "startYear": 2022,
+     "startMonth": 10
+    }
+   ],
+   "primary": {
+    "title": "CTO, Co-Founder",
+    "company": "Fireworks AI",
+    "startYear": 2022,
+    "startMonth": 10
+   },
+   "tenureStart": "2022-10",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 398,
+   "profileText": "Co-founder of Fireworks.ai, PyTorch core maintainer, ex-Meta AI | Fireworks AI CTO, Co-Founder ",
+   "engineeringEvidence": true,
+   "priorText": "Fireworks AI: Raised $1.5B Series D (2026), $250M Series C (2025), surpassed $1B ARR, $17.5B valuation (2026)",
+   "web": {
+    "company": "Fireworks AI",
+    "companyStatus": "active",
+    "raisedUsd": 1812000000,
+    "lastRoundUsd": 1505000000,
+    "lastRoundStage": "series d",
+    "valuationUsd": 17500000000,
+    "employees": 200,
+    "users": 0,
+    "arrUsd": 1000000000,
+    "ycBatch": "",
+    "hot": true,
+    "joinedRole": "2022-10",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Dmytro Dzhulgakov is CTO & Co-founder of Fireworks AI, a $17.5B-valuation, $1B+ ARR frontier AI infra unicorn (see Reuters, CNBC, Exa, LinkedIn)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No health, bio, or clinical roles, products, or education found in profile or in snippets."
+  }
+ },
+ {
+  "id": "garrytan",
+  "name": "Garry Tan",
+  "expect": "R3",
+  "input": {
+   "name": "Garry Tan",
+   "currents": [
+    {
+     "title": "Open Source Developer",
+     "company": "GStack and GBrain",
+     "startYear": 2026,
+     "startMonth": 2
+    },
+    {
+     "title": "Founder",
+     "company": "Garry's List",
+     "startYear": 2026,
+     "startMonth": 1
+    },
+    {
+     "title": "President & CEO",
+     "company": "Y Combinator",
+     "startYear": 2023,
+     "startMonth": 1
+    },
+    {
+     "title": "Board Partner & Advisor",
+     "company": "Initialized Capital",
+     "startYear": 2023,
+     "startMonth": 1
+    },
+    {
+     "title": "Cofounder",
+     "company": "Posthaven",
+     "startYear": 2013,
+     "startMonth": 3
+    }
+   ],
+   "primary": {
+    "title": "Open Source Developer",
+    "company": "GStack and GBrain",
+    "startYear": 2026,
+    "startMonth": 2
+   },
+   "tenureStart": "2026-02",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 16375,
+   "profileText": "President & CEO, Y Combinator | President & CEO of Y Combinator. Y Combinator funds hundreds of companies per year via web-based application and has an acceptance rate of less than 1%, lower than any other selective process of its kind. YC has funded 90 companies worth a billion dollars or more, each at the earliest possible stage (usually a few people even before launch), and about 10 to 20 companies per year that go through the program will go on to product market fit and become a Unicorn. Over $800B in market value has been created so far, and counting. Before becoming CEO, I was a partner at YC 2011-2015 and built major  | Writes software, dreams.  | GStack and GBrain Open Source Developer Top 100 Open Source Project of all time by GitHub Likes for AI code generation and agentic retrieval | Garry's List Founder 501c4 news, commentary and online community for common sense politics | Y Combinator President & CEO ",
+   "engineeringEvidence": true,
+   "priorText": "Garry's List: none found | Posthaven: none found",
+   "web": {
+    "company": "GStack and GBrain",
+    "companyStatus": "active",
+    "raisedUsd": 125000,
+    "lastRoundUsd": 125000,
+    "lastRoundStage": "seed",
+    "valuationUsd": 500000,
+    "employees": 10,
+    "users": 33742,
+    "arrUsd": 0,
+    "ycBatch": "S26",
+    "hot": false,
+    "joinedRole": "2026-02",
+    "acquiredEarnout": false,
+    "publicFigure": true,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Garry Tan is a public figure (President & CEO of Y Combinator, open source dev at GStack/GBrain, which raised $125k YC S26; GBrain has ~33k GitHub stars, per gbrain.io, Dealroom, GitHub, LinkedIn)"
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "moderate",
+   "llmGrade": "moderate",
+   "evidence": "Involved in backing genomics/biotech through Initialized Capital and Y Combinator, with explicit mention of YC being a top biotech investor, but no direct operational experience, only as investor/advisor (https://www.linkedin.com/feed/update/urn:li:activity:7000262265094516736)."
+  }
+ },
+ {
+  "id": "martinshkreli",
+  "name": "Martin Shkreli",
+  "expect": "R3",
+  "input": {
+   "name": "Martin Shkreli",
+   "currents": [
+    {
+     "title": "Co-Founder",
+     "company": "DL Software Inc.",
+     "startYear": 2022,
+     "startMonth": 5
+    }
+   ],
+   "primary": {
+    "title": "Co-Founder",
+    "company": "DL Software Inc.",
+    "startYear": 2022,
+    "startMonth": 5
+   },
+   "tenureStart": "2022-05",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 4677,
+   "profileText": "Co-Founder DL Software | Entrepreneur | that guy! | DL Software Inc. Co-Founder DL Software is the parent company of Dr. Gupta, Godel Terminal and Druglike.",
+   "engineeringEvidence": false,
+   "priorText": "DL Software Inc.: Raised $7M total ($2M pre-seed, $5M seed), >100,000 users, rapidly growing revenue",
+   "web": {
+    "company": "DL Software Inc.",
+    "companyStatus": "active",
+    "raisedUsd": 7000000,
+    "lastRoundUsd": 5000000,
+    "lastRoundStage": "seed",
+    "valuationUsd": 100000000,
+    "employees": 5,
+    "users": 100,
+    "arrUsd": 99600,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2022-05",
+    "acquiredEarnout": false,
+    "publicFigure": true,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Martin Shkreli is Co-Founder of DL Software Inc. (since 2022-05), which raised $7M total ($5M seed; $2M pre-seed per company news/PR) and operates Godel Terminal; Shkreli is a public figure (see LinkedIn, company site, PR Newswire)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "strong",
+   "llmGrade": "strong",
+   "evidence": "Founded Turing Pharmaceuticals (pharma), Retrophin (pharma); current DL Software offers 'Dr. Gupta' AI physician product. All confirmed in snippets and LinkedIn."
+  }
+ },
+ {
+  "id": "kyunghyuncho",
+  "name": "Kyunghyun Cho",
+  "expect": "R3",
+  "input": {
+   "name": "Kyunghyun Cho",
+   "currents": [
+    {
+     "title": "Advisor",
+     "company": "NYC AI Nexus",
+     "startYear": 2026,
+     "startMonth": 7
+    },
+    {
+     "title": "Advisor",
+     "company": "KAIST College of AI Advisory Board",
+     "startYear": 2026,
+     "startMonth": 6
+    },
+    {
+     "title": "Founder and Chief Executive Officer",
+     "company": "Ortet",
+     "startYear": 2026,
+     "startMonth": 5
+    },
+    {
+     "title": "Global Academic Director of the NYU-KAIST Partnership",
+     "company": "New York University",
+     "startYear": 2025,
+     "startMonth": 9
+    },
+    {
+     "title": "Glen de Vries Professor of Health Statistics",
+     "company": "New York University",
+     "startYear": 2025,
+     "startMonth": 2
+    },
+    {
+     "title": "Professor of Computer Science and Data Science",
+     "company": "New York University",
+     "startYear": 2023,
+     "startMonth": 9
+    },
+    {
+     "title": "Director of the Global AI Frontier Lab",
+     "company": "New York University",
+     "startYear": 2024,
+     "startMonth": 8
+    },
+    {
+     "title": "Associate Member",
+     "company": "한국공학한림원 National Academy of Engineering of Korea",
+     "startYear": 2023,
+     "startMonth": 1
+    },
+    {
+     "title": "Fellow",
+     "company": "CIFAR",
+     "startYear": 2020,
+     "startMonth": 9
+    }
+   ],
+   "primary": {
+    "title": "Founder and Chief Executive Officer",
+    "company": "Ortet",
+    "startYear": 2026,
+    "startMonth": 5
+   },
+   "tenureStart": "2026-05",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 1088,
+   "profileText": "Founder and Chief Executive Officer at Ortet | Kyunghyun Cho is the Glen de Vries Professor of Health Statistics and a professor of computer science and data science at New York University. He is also a CIFAR Fellow of Learning in Machines & Brains and an Associate Member of the National Academy of Engineering of Korea. Early 2021, he co-founded Prescient Design which was acquired by Genentech late 2021. Since then, he served as an Executive Director of Frontier Research and a Senior Fellow at Genentech until January 2026. He served as a (co-)Program Chair of ICLR 2020, NeurIPS 2022 and ICML 2022. He was one of the three founding Editors-i | NYC AI Nexus Advisor https://edc.nyc/program/nyc-ai-nexus | KAIST College of AI Advisory Board Advisor  | Ortet Founder and Chief Executive Officer ",
+   "engineeringEvidence": true,
+   "priorText": "Ortet: $500 million funding commitment at launch",
+   "web": {
+    "company": "Ortet",
+    "companyStatus": "active",
+    "raisedUsd": 500000000,
+    "lastRoundUsd": 500000000,
+    "lastRoundStage": "Private Equity (or Growth Equity non VC)",
+    "valuationUsd": 1500000000,
+    "employees": 6,
+    "users": 0,
+    "arrUsd": 0,
+    "ycBatch": "",
+    "hot": true,
+    "joinedRole": "2026-05",
+    "acquiredEarnout": false,
+    "publicFigure": true,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Kyunghyun Cho is the founder & CEO of Ortet, a frontier AI health lab launched in Sep 2026 with $500M from Thoreau and a $1-1.5B+ valuation (BusinessWire, FierceHealthcare, CBInsights, TheBioNews)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "strong",
+   "llmGrade": "strong",
+   "evidence": "Named Glen de Vries Professor of Health Statistics at NYU, co-founder/CEO of Ortet (frontier AI health lab), Prescient Design (acquired by Genentech), all verified in multiple sources."
+  }
+ },
+ {
+  "id": "petewarden",
+  "name": "Pete Warden",
+  "expect": "R3",
+  "input": {
+   "name": "Pete Warden",
+   "currents": [
+    {
+     "title": "Chief Executive Officer",
+     "company": "Useful Sensors Inc.",
+     "startYear": 2022,
+     "startMonth": 3
+    }
+   ],
+   "primary": {
+    "title": "Chief Executive Officer",
+    "company": "Useful Sensors Inc.",
+    "startYear": 2022,
+    "startMonth": 3
+   },
+   "tenureStart": "2022-03",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 4747,
+   "profileText": "CEO at Moonshine AI | Organizing the physical world's information to make it universally accessible and useful. | Useful Sensors Inc. Chief Executive Officer ",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Useful Sensors Inc.",
+    "companyStatus": "active",
+    "raisedUsd": 14000000,
+    "lastRoundUsd": 14000000,
+    "lastRoundStage": "seed",
+    "valuationUsd": 25000000,
+    "employees": 13,
+    "users": 0,
+    "arrUsd": 0,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2022-03",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Pete Warden is CEO and co-founder of Useful Sensors Inc. (founded 2022, raised $14M seed, ~13 employees, valuation $20–30M per PitchBook/Dealroom)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No indication of bio/pharma/health/clinical roles, employers, or products."
+  }
+ },
+ {
+  "id": "ysuhaas",
+  "name": "Suhaas Yerramreddy",
+  "expect": "R3",
+  "input": {
+   "name": "Suhaas Yerramreddy",
+   "currents": [
+    {
+     "title": "Member of Technical Staff",
+     "company": "OpenAI",
+     "startYear": 2026,
+     "startMonth": 5
+    }
+   ],
+   "primary": {
+    "title": "Member of Technical Staff",
+    "company": "OpenAI",
+    "startYear": 2026,
+    "startMonth": 5
+   },
+   "tenureStart": "2026-05",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 9,
+   "profileText": "AI+GTM @ OpenAI / Angel Investor | Angel investor + advisor. Former founding engineer @ 🔮 Pocus | Founding Engineer @PocusHQ \r\n\r\nPrev: @aws  | OpenAI Member of Technical Staff ",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "OpenAI",
+    "companyStatus": "active",
+    "raisedUsd": 189070000000,
+    "lastRoundUsd": 15000000000,
+    "lastRoundStage": "series d",
+    "valuationUsd": 1250000000000,
+    "employees": 12481,
+    "users": 800000000,
+    "arrUsd": 50000000000,
+    "ycBatch": "",
+    "hot": true,
+    "joinedRole": "2026-05",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Member of Technical Staff at OpenAI, $1.25T valuation, $50B revenue (Sacra/Dealroom/Multiples, LinkedIn)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "strong",
+   "llmGrade": "strong",
+   "evidence": "B.S. in Computer Science & Neuroscience from Vanderbilt University; Clinical Software Engineering @ Medtronic (Clinical); roles at Vanderbilt University mentioned 'Medical'."
+  }
+ },
+ {
+  "id": "typpo",
+  "name": "Ian Webster",
+  "expect": "R3",
+  "input": {
+   "name": "Ian Webster",
+   "currents": [
+    {
+     "title": "Member of Technical Staff",
+     "company": "OpenAI",
+     "startYear": 2026,
+     "startMonth": 3
+    }
+   ],
+   "primary": {
+    "title": "Member of Technical Staff",
+    "company": "OpenAI",
+    "startYear": 2026,
+    "startMonth": 3
+   },
+   "tenureStart": "2026-03",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 1008,
+   "profileText": "Cyber @ OpenAI, Cofounder of Promptfoo | OpenAI Member of Technical Staff Promptfoo, Codex Security, Daybreak, and more.",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "OpenAI",
+    "companyStatus": "active",
+    "raisedUsd": 189070000000,
+    "lastRoundUsd": 11000000000,
+    "lastRoundStage": "/ undisclosed / Series D (reported as undisc.)",
+    "valuationUsd": 1300000000000,
+    "employees": 10195,
+    "users": 800000000,
+    "arrUsd": 50000000000,
+    "ycBatch": "/none/",
+    "hot": true,
+    "joinedRole": "2026-03",
+    "acquiredEarnout": true,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Ian Webster is Member of Technical Staff at OpenAI (joined 2026-03), after his startup Promptfoo (LLM security, >350k devs) was acquired by OpenAI in March 2026 (https://linkedin.com/in/ianww, https://promptfoo.dev/blog/promptfoo-joining-openai/, https://dealroom.co/companies/openai/)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No mention of biomedical, healthcare, pharma, or clinical employers, projects, or products in work history or web snippets."
+  }
+ },
+ {
+  "id": "mxstbr",
+  "name": "Max Stoiber",
+  "expect": "R3",
+  "input": {
+   "name": "Max Stoiber",
+   "currents": [
+    {
+     "title": "Member of Technical Staff",
+     "company": "OpenAI",
+     "startYear": 2025,
+     "startMonth": 12
+    }
+   ],
+   "primary": {
+    "title": "Member of Technical Staff",
+    "company": "OpenAI",
+    "startYear": 2025,
+    "startMonth": 12
+   },
+   "tenureStart": "2025-12",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 7144,
+   "profileText": "Codex and ChatGPT @ OpenAI | I co-created open-source projects with over 100k stars on GitHub that are used by millions of developers and power over 1% of all public websites. (styled-components & react-boilerplate)\n\nI'm also an early investor in 20+ startups, including fly.io, incident.io, fig.io, getdx.com, clerk.com, liveblocks.io, upstash.com, zed.dev, and more. Full portfolio: https://mxstbr.com/investing | CEO & co-founder of Stellate, the GraphQL CDN ⚡ (acq. by Shopify in 2024) | OpenAI Member of Technical Staff \"I don’t think people appreciate how amazing the work @mxstbr & team is doing at OpenAI for MCP adoption\" - Rhys Sullivan (source: https://x.com/RhysSullivan/status/2107746094075830511)\n\nPlugins, Apps, Connectors, MCPs,… across Codex and ChatGPT",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "OpenAI",
+    "companyStatus": "active",
+    "raisedUsd": 189070000000,
+    "lastRoundUsd": 11000000000,
+    "lastRoundStage": "",
+    "valuationUsd": 1300000000000,
+    "employees": 10195,
+    "users": 800000000,
+    "arrUsd": 50000000000,
+    "ycBatch": "",
+    "hot": true,
+    "joinedRole": "2025-12",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Max Stoiber is Member of Technical Staff at OpenAI (joined 2025-12); OpenAI is a $1.25T+ valued, 10k+ employee frontier AI lab with $50B revenue, 800M users (dealroom, Sacra, stockanalysis)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No bio/health/life science affiliations, products, or degrees seen in any snippet or profile."
+  }
+ },
+ {
+  "id": "anthonykrivonos",
+  "name": "Anthony Krivonos",
+  "expect": "R3",
+  "input": {
+   "name": "Anthony Krivonos",
+   "currents": [
+    {
+     "title": "Co-Founder",
+     "company": "Toma",
+     "startYear": 2024,
+     "startMonth": 1
+    }
+   ],
+   "primary": {
+    "title": "Co-Founder",
+    "company": "Toma",
+    "startYear": 2024,
+    "startMonth": 1
+   },
+   "tenureStart": "2024-01",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 72,
+   "profileText": "Founder @ Toma (a16z, YC) | co-founder & cto @toma  | Toma Co-Founder Backed by Y Combinator and Andreessen Horowitz.",
+   "engineeringEvidence": true,
+   "priorText": "Toma: Raised $17M Series A funding from a16z (Andreessen Horowitz), YC-backed, hundreds of US customers",
+   "web": {
+    "company": "Toma",
+    "companyStatus": "active",
+    "raisedUsd": 18000000,
+    "lastRoundUsd": 17000000,
+    "lastRoundStage": "series a",
+    "valuationUsd": 170000000,
+    "employees": 36,
+    "users": 7000,
+    "arrUsd": 15600000,
+    "ycBatch": "W24",
+    "hot": false,
+    "joinedRole": "2024-01",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Anthony Krivonos is co-founder/CTO at Toma, an AI voice agent startup for auto dealerships (YC W24, a16z-backed) with $18M raised, 36 employees, ~$16M ARR, Series A 2025-06 (TechCrunch, Y Combinator, PitchBook, Airframe)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No evidence of bio/pharma/health/clinical degree, employer, or significant project in the supplied materials or web snippets."
+  }
+ },
+ {
+  "id": "lwwmanning",
+  "name": "Will Manning",
+  "expect": "R3",
+  "input": {
+   "name": "Will Manning",
+   "currents": [
+    {
+     "title": "Founder & CEO",
+     "company": "Spiral",
+     "startYear": 2022,
+     "startMonth": 12
+    }
+   ],
+   "primary": {
+    "title": "Founder & CEO",
+    "company": "Spiral",
+    "startYear": 2022,
+    "startMonth": 12
+   },
+   "tenureStart": "2022-12",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 77,
+   "profileText": "Co-founder/CEO @ Spiral | ex-Palantir | angel investor | Technical trailblazer, founder, and CEO of a new data infrastructure company. \n\nCo-created Palantir Foundry. At Palantir, was the longtime #2 to the CTO. Experienced software architect, technical strategist, engineering Nth-level manager, and product leader.\n\nConceived, designed, and led development of large parts of Palantir Foundry. Initiated its strategic pivot from an internal tool to a flagship SaaS platform for external customers, powering numerous governments and Fortune 500 companies.\n\nAlong the way, learned quite a lot about distributed systems, scheduling problems, securing infrastru | Co-founder/CEO of Spiral. In a prior life, helped create & scale Palantir Foundry.\r\n\r\n | Spiral Founder & CEO ",
+   "engineeringEvidence": true,
+   "priorText": "Spiral: $22M funding raised (Axios, 2025-09, https://www.axios.com/pro/enterprise-software-deals/2025/09/11/database-startup-spiral-22-million; also https://www.generalcatalyst.com/stories/our-investment-in-spiral)",
+   "web": {
+    "company": "Spiral",
+    "companyStatus": "active",
+    "raisedUsd": 22000000,
+    "lastRoundUsd": 22000000,
+    "lastRoundStage": "series a",
+    "valuationUsd": 60000000,
+    "employees": 14,
+    "users": 12,
+    "arrUsd": 5000000,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2022-12",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Will Manning is the co-founder/CEO of Spiral, a data infrastructure startup with $22M raised (Series A, Sep 2025, val $60M, 14 employees, est. $3-7M revenue, spiraldb.com, Axios, Seedtable, Airframe)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No bio/health/clinical roles, research or products found in profile or snippets."
+  }
+ },
+ {
+  "id": "cosn",
+  "name": "Cosmin Nicolaescu",
+  "expect": "R3",
+  "input": {
+   "name": "Cosmin Nicolaescu",
+   "currents": [
+    {
+     "title": "Co-Founder",
+     "company": "Accrual",
+     "startYear": 2024,
+     "startMonth": 10
+    },
+    {
+     "title": "Advisor",
+     "company": "Brex",
+     "startYear": 2024,
+     "startMonth": 8
+    }
+   ],
+   "primary": {
+    "title": "Co-Founder",
+    "company": "Accrual",
+    "startYear": 2024,
+    "startMonth": 10
+   },
+   "tenureStart": "2024-10",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 52,
+   "profileText": "Co-Founder at Accrual | Accrual Co-Founder  | Brex Advisor ",
+   "engineeringEvidence": true,
+   "priorText": "Accrual: $75M funding at launch; acquisition of Puzzle; founder and executive investor interest",
+   "web": {
+    "company": "Accrual",
+    "companyStatus": "active",
+    "raisedUsd": 91449979,
+    "lastRoundUsd": 75000000,
+    "lastRoundStage": "series a",
+    "valuationUsd": 321000000,
+    "employees": 39,
+    "users": 0,
+    "arrUsd": 0,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2024-10",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Cosmin Nicolaescu is co-founder and CEO of Accrual (AI accounting platform, founded 2024, $91.5M raised, 39 employees, $321M valuation as of Feb 2026) – see Dealroom, Premier Alternatives, BusinessWire."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "moderate",
+   "llmGrade": "none",
+   "evidence": "No evidence of life science employment, products, or research in profile or snippets; GitHub activity related to life-science is limited to starring public repos, with no indication of work or products."
+  }
+ },
+ {
+  "id": "ishaan-jaff",
+  "name": "Ishaan Jaff",
+  "expect": "R3",
+  "input": {
+   "name": "Ishaan Jaff",
+   "currents": [
+    {
+     "title": "Co-Founder & CTO",
+     "company": "LiteLLM (YC W23)",
+     "startYear": 2023,
+     "startMonth": 1
+    }
+   ],
+   "primary": {
+    "title": "Co-Founder & CTO",
+    "company": "LiteLLM (YC W23)",
+    "startYear": 2023,
+    "startMonth": 1
+   },
+   "tenureStart": "2023-01",
+   "lastEndedYm": null,
+   "insights": {
+    "companyName": "LiteLLM",
+    "employeeCount": 32,
+    "headcountGrowth6m": 78,
+    "headcountGrowth1y": 220,
+    "foundedYear": 2023,
+    "linkedinUrl": "https://www.linkedin.com/company/90867735"
+   },
+   "followers": 645,
+   "profileText": "Co-Founder & CTO LiteLLM | 60K+ Github stars | HIRING ENGINEERS | Co-Founder & CTO LiteLLM  | LiteLLM (YC W23) Co-Founder & CTO [HIRING CRACKED ENGINEERS] $24M ARR, profitable, 60K+ GitHub stars. Building LiteLLM, the open-source AI Gateway used by NVIDIA, NASA, Adobe, Etsy, Rocket Money, Samsara, Lemonade, and more.\n\nWE ARE HIRING. DM me if you’re a cracked software engineer. Bonus if you know Rust 🦀\n\nRaised $1.6M from Y Combinator, Gravity Fund, and Pioneer Fund.",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "LiteLLM",
+    "companyStatus": "active",
+    "raisedUsd": 1600000,
+    "lastRoundUsd": 1600000,
+    "lastRoundStage": "seed",
+    "valuationUsd": 2500000,
+    "employees": 32,
+    "users": 60000,
+    "arrUsd": 7000000,
+    "ycBatch": "W23",
+    "hot": false,
+    "joinedRole": "2023-01",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Ishaan Jaffer is Co-Founder & CTO of LiteLLM (YC W23), an open-source LLM gateway (founded 2023, 32 employees, $1.6M raised, $7M ARR, LinkedIn/Y Combinator/Dealroom/PitchBook)."
+   }
+  },
+  "lifeSci": null
+ },
+ {
+  "id": "maebert",
+  "name": "Manu Ebert",
+  "expect": "R3",
+  "input": {
+   "name": "Manu Ebert",
+   "currents": [
+    {
+     "title": "Founder",
+     "company": "Hyperspell",
+     "startYear": 2024,
+     "startMonth": 4
+    }
+   ],
+   "primary": {
+    "title": "Founder",
+    "company": "Hyperspell",
+    "startYear": 2024,
+    "startMonth": 4
+   },
+   "tenureStart": "2024-04",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 265,
+   "profileText": "Building Company Brains @ Hyperspell (YC F25) | 15 years in AI | Neuroscientist turned serial founder who's been teaching machines to remember since 1999.\n\nFor the past 25 years, I've worked on the same question: how do machines come to know things from the people they talk to?\n\nExited 2 startups, one to Airbnb. Led the knowledge graph build that holds homes, services, and experiences in one app.\n\nNow I'm building Hyperspell: The context infrastructure for AI agents that lets them accumulate knowledge instead of starting from zero. | Entrepreneur, engineer, ex-neuroscientist, life enthusiast. | Hyperspell Founder Hyperspell is the memory & context layer for AI Agents.",
+   "engineeringEvidence": true,
+   "priorText": "Hyperspell: Accepted YC F25; $5.7M raised across 4 rounds; revenue in hundreds of thousands from dozens of customers; 5x revenue in YC batch",
+   "web": {
+    "company": "Hyperspell",
+    "companyStatus": "active",
+    "raisedUsd": 6825000,
+    "lastRoundUsd": 6700000,
+    "lastRoundStage": "seed",
+    "valuationUsd": 0,
+    "employees": 10,
+    "users": 0,
+    "arrUsd": 0,
+    "ycBatch": "F25",
+    "hot": false,
+    "joinedRole": "2024-04",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Manu Ebert is Founder/CTO at Hyperspell (YC F25, 2024–, 10 employees), which has raised $6.8M with a $6.7M seed round in Dec 2025 (cbinsights, exa.ai, PitchBook, profile)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "strong",
+   "llmGrade": "strong",
+   "evidence": "Completed MSc in Cognitive Neuroscience at Universität Osnabrück and worked in a neuroscience lab (Medium post: 'Three years ago I was working in a neuroscience lab in Barcelona, busy putting electrodes on people...')."
+  }
+ },
+ {
+  "id": "prabhatsharma",
+  "name": "Prabhat Sharma",
+  "expect": "R3",
+  "input": {
+   "name": "Prabhat Sharma",
+   "currents": [
+    {
+     "title": "Founder & CEO",
+     "company": "OpenObserve",
+     "startYear": 2022,
+     "startMonth": 4
+    },
+    {
+     "title": "Technology Advisor",
+     "company": "UPLIFT MUTUALS ",
+     "startYear": 2019,
+     "startMonth": 1
+    }
+   ],
+   "primary": {
+    "title": "Founder & CEO",
+    "company": "OpenObserve",
+    "startYear": 2022,
+    "startMonth": 4
+   },
+   "tenureStart": "2022-04",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 267,
+   "profileText": "Founder @ OpenObserve | Open source Observability | Helping engineering teams scale observability without the data tax | Cloud Native & Container Specialist | I'm the Founder & CEO of OpenObserve, building a cloud-native observability platform that helps engineering teams reduce log storage costs by ~140x while maintaining petabyte-scale performance.\n\n🚀 What I'm Building:\nOpenObserve is an open-source observability platform for logs, metrics, traces, and RUM (Real User Monitoring). We've grown to 17,000+ GitHub stars with 15M plus docker downloads, 5000+ active installations and serve companies managing data from megabytes to petabytes.\n\n💡 My Expertise:\n• Observability & Monitoring at scale\n• OpenTelemetry & cloud-native architectures\n• Cost optim | OpenObserve Founder & CEO Building OpenObserve (O2), a cloud-native observability platform designed to replace expensive solutions like Elasticsearch with a simpler, faster, and more cost-effective alternative.\n\n🎯 Impact & Metrics:\n• 17,000+ GitHub stars (top 0.1% of open source projects)\n• Reduced observability storage costs by ~140x compared to Elasticsearch\n• Serving customers from startup to petabyte-scale\n• Support f | UPLIFT MUTUALS  Technology Advisor ",
+   "engineeringEvidence": true,
+   "priorText": "OpenObserve: $10M Series A funding (Nexus Venture Partners and Dell Technologies Capital), >6,000 organizations using, strong enterprise and developer adoption, >17,000 GitHub stars, 5000+ active installations (2026)",
+   "web": {
+    "company": "OpenObserve",
+    "companyStatus": "active",
+    "raisedUsd": 13600000,
+    "lastRoundUsd": 10000000,
+    "lastRoundStage": "series a",
+    "valuationUsd": 60000000,
+    "employees": 30,
+    "users": 9000,
+    "arrUsd": 250000,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2022-04",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Prabhat Sharma is Founder & CEO at OpenObserve (since 2022-04), which is active, raised $13.6M (last: $10M Series A 2026-04), has ~$250k ARR, 9,000+ active deployments, ~30 staff, and ~$40–60M valuation (exa.ai, Dealroom, PitchBook, CB Insights, LinkedIn)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No evidence of bio/pharma/health/clinical product, employer, or degree in profile or snippets."
+  }
+ },
+ {
+  "id": "lingjiekong",
+  "name": "Lingjie (Kimi) Kong",
+  "expect": "R3",
+  "input": {
+   "name": "Lingjie (Kimi) Kong",
+   "currents": [
+    {
+     "title": "Co-Founder and CTO",
+     "company": "Energent.ai",
+     "startYear": 2025,
+     "startMonth": 1
+    },
+    {
+     "title": "Co-Founder and CTO",
+     "company": "HappyCAD (YC S23)",
+     "startYear": 2024,
+     "startMonth": 10
+    }
+   ],
+   "primary": {
+    "title": "Co-Founder and CTO",
+    "company": "Energent.ai",
+    "startYear": 2025,
+    "startMonth": 1
+   },
+   "tenureStart": "2025-01",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 154,
+   "profileText": "Co-Founder at HappyCAD (YC S23) | Hiring the top 1% talent globally:\n- Lead Senior Backend Engineer(https://energent.notion.site/212613d0ce7381a18225d5523dfc59d1)\n- Senior Frontend Engineer(https://energent.notion.site/212613d0ce73812f94ead394584837b4)\n\nGitHub: https://github.com/lingjiekong\nX: https://x.com/0xLingjieKong | Founder mode @CambioML HappyCAD.ai (YC S23) | ex-@google-deepmind | ex-@aws | ex-@microsoft | @stanford AI | Learn everything | Energent.ai Co-Founder and CTO - AI agent for data analytics and audit\n- Energent.ai just hit #1 on the Adyen and Hugging Face DABStep leaderboard.\n- Energent.ai just hit SOTA on the hardware and drawing reviewing benchmarks. | HappyCAD (YC S23) Co-Founder and CTO - AI agent for hardware engineer",
+   "engineeringEvidence": true,
+   "priorText": "Energent.ai: 300,000+ users in 8 months (Nov 2026, Rachel Hu); no funding; YC alumni; product live | CambioML (Energent.ai): YC S23 participation; name change to Energent.ai | HappyCAD: YC S23 is claimed in profile but there is no web or third-party evidence found regarding traction, funding, or product for HappyCAD",
+   "web": {
+    "company": "Energent.ai",
+    "companyStatus": "active",
+    "raisedUsd": 500000,
+    "lastRoundUsd": 500000,
+    "lastRoundStage": "seed",
+    "valuationUsd": 750000,
+    "employees": 10,
+    "users": 0,
+    "arrUsd": 0,
+    "ycBatch": "S23",
+    "hot": false,
+    "joinedRole": "2025-01",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Lingjie (Kimi) Kong is Co-Founder and CTO at Energent.ai (YC S23), active since 2025-01; Energent.ai raised $500K seed in Sep 2023, with 2–10 employees and valuation $500–750K (Caplight, Dealroom, LinkedIn, Y Combinator)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "strong",
+   "llmGrade": "strong",
+   "evidence": "Role as Software Engineer (Tech Lead) - Health AI at AWS confirmed by LinkedIn and role descriptions; also mentioned 'Health' focus explicitly."
+  }
+ },
+ {
+  "id": "tekaratzas",
+  "name": "Thomas Karatzas",
+  "expect": "eligible",
+  "input": {
+   "name": "Thomas Karatzas",
+   "currents": [
+    {
+     "title": "Co-Founder/CEO",
+     "company": "Terse Inc",
+     "startYear": 2025,
+     "startMonth": 10
+    }
+   ],
+   "primary": {
+    "title": "Co-Founder/CEO",
+    "company": "Terse Inc",
+    "startYear": 2025,
+    "startMonth": 10
+   },
+   "tenureStart": "2025-10",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 133,
+   "profileText": "Co-Founder/CEO at Terse Inc | I like to code | Terse Inc Co-Founder/CEO ",
+   "engineeringEvidence": true,
+   "priorText": "Terse Inc: YC Fall 2026, $500K funding confirmed",
+   "web": {
+    "company": "Terse Inc",
+    "companyStatus": "active",
+    "raisedUsd": 500000,
+    "lastRoundUsd": 500000,
+    "lastRoundStage": "Convertible Note",
+    "valuationUsd": 750000,
+    "employees": 2,
+    "users": 0,
+    "arrUsd": 0,
+    "ycBatch": "F26",
+    "hot": false,
+    "joinedRole": "2025-10",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Thomas Karatzas is Co-Founder/CEO of Terse Inc (active, 2 employees, $500k raised, latest round 2026-10, YC F26; per CB Insights, Dealroom, and Y Combinator)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No evidence of health, bio, or clinical work in any roles or companies."
+  }
+ },
+ {
+  "id": "QasimWani",
+  "name": "Qasim Wani",
+  "expect": "eligible",
+  "input": {
+   "name": "Qasim Wani",
+   "currents": [],
+   "primary": null,
+   "tenureStart": null,
+   "lastEndedYm": "2026",
+   "insights": null,
+   "followers": 535,
+   "profileText": "Engineer | \"The progressive development of man is vitally dependent on invention.\" Nikola Tesla | You exist in only what you do",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Extrapolate",
+    "companyStatus": "active",
+    "raisedUsd": 0,
+    "lastRoundUsd": 0,
+    "lastRoundStage": "",
+    "valuationUsd": 0,
+    "employees": 1,
+    "users": 20000000,
+    "arrUsd": 0,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Currently CEO at Extrapolate, building RL environments and research data for AI agents; built open-source products used 20M+ times (cosign.co/qasimwani, linkedin.com/in/qasimwani)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "moderate",
+   "llmGrade": "strong",
+   "evidence": "Machine Learning Engineer at PathAI (2022-2023) with AI for drug discovery, authorship on medical imaging/biology publications concerning histological cell/tissue classification (real clinical/life science work; see Google Scholar citations)."
+  }
+ },
+ {
+  "id": "manishrjain",
+  "name": "Manish R Jain",
+  "expect": "eligible",
+  "input": {
+   "name": "Manish R Jain",
+   "currents": [
+    {
+     "title": "Database Engineer",
+     "company": "Egres",
+     "startYear": 2025,
+     "startMonth": 10
+    }
+   ],
+   "primary": {
+    "title": "Database Engineer",
+    "company": "Egres",
+    "startYear": 2025,
+    "startMonth": 10
+   },
+   "tenureStart": "2025-10",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 844,
+   "profileText": "Egres | Founder, Dgraph Labs | ex-Google, ex-Uber | I was the (solo) founder and CEO of Dgraph Labs, Inc. from Jan 2016 to Jan 2022. I grew the company from 0 to 1M ARR and from 1 (myself) to 50+ people distributed across the US, India, and elsewhere. | Author of Egres, Dgraph, Badger, Ristretto, Zroar.\r\n\r\nex-Google. ex-Uber Database Lead. | Egres Database Engineer Building Egres: A Postgres-compatible database for heavy, multi-tenant workloads.\n\nhttps://manishrjain.com/egres/",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Egres",
+    "companyStatus": "active",
+    "raisedUsd": 0,
+    "lastRoundUsd": 0,
+    "lastRoundStage": "",
+    "valuationUsd": 0,
+    "employees": 0,
+    "users": 0,
+    "arrUsd": 0,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2025-10",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Manish R Jain is Database Engineer at Egres, an independent project recently announced and actively developed by him (manishrjain.com/egres); no evidence Egres is funded, acquired, or at scale, and unrelated to Egress/KnoBe4 UK cybersecurity company in press."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No evidence of bio/pharma/health/clinical work in profile or snippets."
+  }
+ },
+ {
+  "id": "ethanhe42",
+  "name": "Ethan He",
+  "expect": "eligible",
+  "input": {
+   "name": "Ethan He",
+   "currents": [],
+   "primary": null,
+   "tenureStart": null,
+   "lastEndedYm": "2026",
+   "insights": null,
+   "followers": 2134,
+   "profileText": "ex xAI world model lead | 30+ AI papers, 9k citations | prev Nvidia Meta | talk about machine learning, LLM, multimodal, video generation, and AGI. | X: https://x.com/EthanHe_42\nbio: https://grokipedia.com/page/ethan-he\nGitHub: https://github.com/ethanhe42\nGoogle Scholar: https://scholar.google.com/citations?user=2yAMJ1YAAAAJ\nViews are my own | @xai-org | prev @NVIDIA @facebookresearch CMU | 9k citations",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "xAI",
+    "companyStatus": "active",
+    "raisedUsd": 6000000000,
+    "lastRoundUsd": 6000000000,
+    "lastRoundStage": "corporate",
+    "valuationUsd": 24000000000,
+    "employees": 250,
+    "users": 2000000,
+    "arrUsd": 50000000,
+    "ycBatch": "",
+    "hot": true,
+    "joinedRole": "2025-07",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Ethan He was world model lead at xAI (joined 2025-07, left 2026-05; xAI: $6B raised, $24B valuation, 250 employees per public sources and profile at https://www.linkedin.com/in/ethanhe42/ and press)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "moderate",
+   "llmGrade": "moderate",
+   "evidence": "Public GitHub repos mentioned in the prompt: u-net (Biomedical), KL-Loss (biometrics); no evidence of professional life science employment or products, but substantial research/software overlap."
+  }
+ },
+ {
+  "id": "skwijeratne",
+  "name": "Sanjaya Wijeratne",
+  "expect": "eligible",
+  "input": {
+   "name": "Sanjaya Wijeratne",
+   "currents": [],
+   "primary": null,
+   "tenureStart": null,
+   "lastEndedYm": "2026-07",
+   "insights": null,
+   "followers": 1,
+   "profileText": "25+ Years Building Scalable Systems | AI, Mobile, Cloud, Full-Stack | Startup Founder & Enterprise Engineer | YC W20 | 25+ Years Building Scalable Systems | AI, Mobile, Cloud, Full-Stack | Startup Founder & Enterprise Engineer | YC W20",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "TrueNorth",
+    "companyStatus": "active",
+    "raisedUsd": 17000000,
+    "lastRoundUsd": 17000000,
+    "lastRoundStage": "seed",
+    "valuationUsd": 60000000,
+    "employees": 28,
+    "users": 1000,
+    "arrUsd": 0,
+    "ycBatch": "W20",
+    "hot": false,
+    "joinedRole": "2019-09",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Sanjaya Wijeratne is Co-Founder & CTO at TrueNorth (YC W20), which raised $17M seed in Mar 2020 at ~$60M valuation (The Org, LinkedIn, Crunchbase)."
+   }
+  },
+  "lifeSci": null
+ },
+ {
+  "id": "voshawn",
+  "name": "Shawn Vo",
+  "expect": "eligible",
+  "input": {
+   "name": "Shawn Vo",
+   "currents": [],
+   "primary": null,
+   "tenureStart": null,
+   "lastEndedYm": "2026",
+   "insights": null,
+   "followers": 15,
+   "profileText": "Co-Founder & CTO at Denim | CTO @ Denim (fka Axle Payments)",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Truckstop.com",
+    "companyStatus": "active",
+    "raisedUsd": 0,
+    "lastRoundUsd": 0,
+    "lastRoundStage": "/null",
+    "valuationUsd": 0,
+    "employees": 1735,
+    "users": 0,
+    "arrUsd": 0,
+    "ycBatch": "/null",
+    "hot": false,
+    "joinedRole": "2025-08",
+    "acquiredEarnout": true,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Shawn Vo is VP of AI & Fintech Engineering at Truckstop.com since 2025-08 after Truckstop acquired Denim, where he was co-founder & CTO (truckstop.com/press-releases/truckstop-acquires-denim/, linkedin.com/in/shawnvo)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "weak",
+   "llmGrade": "strong",
+   "evidence": "Business Specialist at University of Virginia Health System is confirmed in LinkedIn and profile; enterprise health environment."
+  }
+ },
+ {
+  "id": "ehzhang",
+  "name": "Edwin Zhang",
+  "expect": "eligible",
+  "input": {
+   "name": "Edwin Zhang",
+   "currents": [
+    {
+     "title": "Software Engineer",
+     "company": "Flipturn",
+     "startYear": 2024,
+     "startMonth": 7
+    }
+   ],
+   "primary": {
+    "title": "Software Engineer",
+    "company": "Flipturn",
+    "startYear": 2024,
+    "startMonth": 7
+   },
+   "tenureStart": "2024-07",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 142,
+   "profileText": "eng @ flipturn (acq. Einride) - electrifying transportation!  · Ex-Samsara · MIT | I make products people love and build the tools/culture so others can do the same!\n\nI’ve had the pleasure of leading teams and organizations of all sizes, from seed to post IPO - shipping tons of features and growing my teams :)\n\nOn the side, I also teach yoga at CorePower in SF! (RYT-200) | 👋  | Flipturn Software Engineer Helping fleets electrify ⚡\n\nSeed -> Series A -> acq. Einride (August 2026)",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Flipturn",
+    "companyStatus": "acquired",
+    "raisedUsd": 15500000,
+    "lastRoundUsd": 11000000,
+    "lastRoundStage": "series a",
+    "valuationUsd": 57500000,
+    "employees": 32,
+    "users": 23,
+    "arrUsd": 2309985,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2024-07",
+    "acquiredEarnout": true,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Edwin Zhang is a Software Engineer at Flipturn (joined 2024-07); Flipturn, founded 2022, raised $15.5M (last round $11M series A in 2024), acquired for $38.4M (PitchBook, Airframe, Exa, LinkedIn)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "weak",
+   "evidence": "Worked as Software Engineer at Counsyl (2016-07..2017-06), a genetics company, but for only about a year and in an engineering role, so 'weak' signal."
+  }
+ },
+ {
+  "id": "isaacbrodsky",
+  "name": "Isaac Brodsky",
+  "expect": "eligible",
+  "input": {
+   "name": "Isaac Brodsky",
+   "currents": [
+    {
+     "title": "Co-Founder & CTO",
+     "company": "Fused",
+     "startYear": 2023,
+     "startMonth": 1
+    }
+   ],
+   "primary": {
+    "title": "Co-Founder & CTO",
+    "company": "Fused",
+    "startYear": 2023,
+    "startMonth": 1
+   },
+   "tenureStart": "2023-01",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 175,
+   "profileText": "Co-Founder & CTO at Fused | Fused Co-Founder & CTO ",
+   "engineeringEvidence": true,
+   "priorText": "Fused: Raised $1M in funding from Fontinalis Partners and Myriad Venture Partners",
+   "web": {
+    "company": "Fused",
+    "companyStatus": "active",
+    "raisedUsd": 1000000,
+    "lastRoundUsd": 1000000,
+    "lastRoundStage": "pre-seed",
+    "valuationUsd": 4400000,
+    "employees": 8,
+    "users": 922,
+    "arrUsd": 1368880,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2023-01",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Isaac Brodsky is Co-Founder & CTO of Fused (founded 2023, 8 employees, $1M pre-seed, ~$4.4M valuation, ARR ~$1.36M, https://www.tipranks.com/private-companies/fused & https://prospeo.io/c/fused-revenue)"
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No engineering, product, or academic signal in bio/pharma/health/clinical domains in any snippets."
+  }
+ },
+ {
+  "id": "keithwhor",
+  "name": "Keith Horwood",
+  "expect": "eligible",
+  "input": {
+   "name": "Keith Horwood",
+   "currents": [
+    {
+     "title": "Founder",
+     "company": "Superuser, Inc.",
+     "startYear": 2024,
+     "startMonth": 10
+    }
+   ],
+   "primary": {
+    "title": "Founder",
+    "company": "Superuser, Inc.",
+    "startYear": 2024,
+    "startMonth": 10
+   },
+   "tenureStart": "2024-10",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 620,
+   "profileText": "i build stuff | Hey! I'm Keith. I'm passionate about learning, building and problem solving, especially at the systems level.\n\nMy knowledge base spans multiple fields. Software engineering, computer science, biochemistry, management, business - I learn by hacking. I believe every hard problem can be solved with the right insight and frame of reference, and I have a tendency to take these problems on as personal challenges.\n\nI love people. I'm excitable, enthusiastic, and often louder than I mean to be. Life is for living, we only get one shot at this. Let's make it count.\n\nI'm always looking for the best and  | Founder at @functme. Making developers' lives easier one repo at a time. | Superuser, Inc. Founder ",
+   "engineeringEvidence": true,
+   "priorText": "Superuser, Inc.: none found",
+   "web": {
+    "company": "Superuser, Inc.",
+    "companyStatus": "active",
+    "raisedUsd": 0,
+    "lastRoundUsd": 0,
+    "lastRoundStage": "/null",
+    "valuationUsd": 0,
+    "employees": 2,
+    "users": 0,
+    "arrUsd": 0,
+    "ycBatch": "/null",
+    "hot": false,
+    "joinedRole": "2024-10",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Keith Horwood is the founder (since 2024-10) of Superuser, Inc., a 2-person developer-focused AI agent platform that's active but currently unfunded according to LinkedIn and PitchBook."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "strong",
+   "llmGrade": "strong",
+   "evidence": "B.Sc. in Biochemistry and Evolutionary Biology (Western University), LinkedIn About mentions biochemistry, and GitHub repo NtSeq (bioinformatics code)."
+  }
+ },
+ {
+  "id": "alan345",
+  "name": "Alan Szternberg",
+  "expect": "eligible",
+  "input": {
+   "name": "Alan Szternberg",
+   "currents": [
+    {
+     "title": "Founding Engineer",
+     "company": "Carvis",
+     "startYear": 2025,
+     "startMonth": 1
+    },
+    {
+     "title": "Board Member",
+     "company": "NachoNacho",
+     "startYear": 2025,
+     "startMonth": 2
+    }
+   ],
+   "primary": {
+    "title": "Founding Engineer",
+    "company": "Carvis",
+    "startYear": 2025,
+    "startMonth": 1
+   },
+   "tenureStart": "2025-01",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 71,
+   "profileText": "Full-stack software engineer. Ex Amazon | Full-stack software engineer based in San Francisco, California, with a strong engineering background and a management degree (MS from ESSEC, France). I have 10+ years of experience in web development and 6 years in project management. Passionate about internet technologies, I specialize in full-stack software engineering with expertise in JavaScript, GraphQL, React.js, tRPC, and Node.js.\n\nI have founded three companies: NachoNacho, Gooplus, and Mirabelle.\n\nAn avid traveler, I have explored many parts of the world and enjoy mountaineering, rock climbing, skiing, and scuba diving.\n\nI created th | CTO @nachonacho-inc  | Carvis Founding Engineer Developing AI agents that help repair shops save time on estimates, reduce manual work, and deliver faster service to customers. Building intelligent systems that transform repair data into actionable insights for front-desk teams and technicians. | NachoNacho Board Member ",
+   "engineeringEvidence": true,
+   "priorText": "Carvis: none found",
+   "web": {
+    "company": "Carvis",
+    "companyStatus": "active",
+    "raisedUsd": 1200000,
+    "lastRoundUsd": 1200000,
+    "lastRoundStage": "pre-seed",
+    "valuationUsd": 0,
+    "employees": 11,
+    "users": 100,
+    "arrUsd": 0,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2025-01",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Alan Szternberg is Founding Engineer at Carvis (since 2025-01); Carvis is an active AI startup for auto repair, founded 2024, raised $1.2M pre-seed (2024-11), ~11 employees, deployed at 100+ shops (carvis.ai, PitchBook, Superficial Analysis, LinkedIn)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "none",
+   "evidence": "No bio/pharma/health/clinical role, degree, or project found in any source."
+  }
+ },
+ {
+  "id": "Simsso",
+  "name": "Timo Denk",
+  "expect": "eligible",
+  "input": {
+   "name": "Timo Denk",
+   "currents": [
+    {
+     "title": "Software Engineer",
+     "company": "Jane Street",
+     "startYear": 2025,
+     "startMonth": 10
+    }
+   ],
+   "primary": {
+    "title": "Software Engineer",
+    "company": "Jane Street",
+    "startYear": 2025,
+    "startMonth": 10
+   },
+   "tenureStart": "2025-10",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 110,
+   "profileText": "Software Engineer | https://timodenk.com/ | Software engineer and ML researcher | Jane Street Software Engineer • Machine learning for trading",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Jane Street",
+    "companyStatus": "active",
+    "raisedUsd": 249000,
+    "lastRoundUsd": 249000,
+    "lastRoundStage": "debt",
+    "valuationUsd": 40000000000,
+    "employees": 3881,
+    "users": 0,
+    "arrUsd": 16100000000,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2025-10",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Currently a Software Engineer at Jane Street (3,881 employees, ~$16B revenue, $40B+ valuation, not a unicorn startup; sources: PitchBook, Reuters, LinkedIn)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "moderate",
+   "evidence": "Participated in brain-related research (e.g., Brain2Music paper on reconstructing music from brain activity) at Google DeepMind, but not as main role. Source: https://www.linkedin.com/posts/timodenk_weve-done-research-around-reconstructing-activity-7088058068755718145-9yLL"
+  }
+ },
+ {
+  "id": "zainhas",
+  "name": "Zain Hasan",
+  "expect": "eligible",
+  "input": {
+   "name": "Zain Hasan",
+   "currents": [
+    {
+     "title": "Staff AI/ML Engineer - DX",
+     "company": "Together AI",
+     "startYear": 2024,
+     "startMonth": 0
+    },
+    {
+     "title": "Course Instructor",
+     "company": "Coursera",
+     "startYear": 2024,
+     "startMonth": 0
+    },
+    {
+     "title": "LinkedIn Learning Instructor",
+     "company": "LinkedIn",
+     "startYear": 2023,
+     "startMonth": 9
+    },
+    {
+     "title": "Instructor - 200,000+ learners",
+     "company": "DeepLearning.AI",
+     "startYear": 2023,
+     "startMonth": 1
+    },
+    {
+     "title": "ML Research and Instructor ",
+     "company": "University of Toronto",
+     "startYear": 2017,
+     "startMonth": 9
+    }
+   ],
+   "primary": {
+    "title": "Staff AI/ML Engineer - DX",
+    "company": "Together AI",
+    "startYear": 2024,
+    "startMonth": 1
+   },
+   "tenureStart": "2024-01",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 138,
+   "profileText": "I build and teach AI | AI/ML @ Together AI | EngSci ℕΨ/PhD @ UofT |  Previously: Vector DBs, Data Scientist, Lecturer & Health Tech Founder | | Aspiring to be a learning machine... | Together AI Staff AI/ML Engineer - DX Building  | Coursera Course Instructor Teaching  | LinkedIn LinkedIn Learning Instructor Teaching",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Together AI",
+    "companyStatus": "active",
+    "raisedUsd": 1333500000,
+    "lastRoundUsd": 800000000,
+    "lastRoundStage": "series c",
+    "valuationUsd": 8300000000,
+    "employees": 463,
+    "users": 1000000,
+    "arrUsd": 1200000000,
+    "ycBatch": "",
+    "hot": true,
+    "joinedRole": "2024-01",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Staff AI/ML Engineer at Together AI (joined 2024-01), a top AI infrastructure startup with $1.33B raised, $8.3B valuation, 463 employees, $1.2B ARR (Sacra, Specter, Reuters, AI Magazine, Crunchbase, LinkedIn)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "strong",
+   "llmGrade": "strong",
+   "evidence": "PhD candidate and MASc in AI/ML applied to healthcare at University of Toronto; co-founder of health tech (Vinci Labs); direct research in medical devices and healthcare technologies (https://iatsl.org/people/zhasan.html, https://ep2024.europython.eu/speaker/zain-hasan/)."
+  }
+ },
+ {
+  "id": "malwilley",
+  "name": "Malachi Willey",
+  "expect": "eligible",
+  "input": {
+   "name": "Malachi Willey",
+   "currents": [
+    {
+     "title": "Senior Software Engineer",
+     "company": "Sentry",
+     "startYear": 2022,
+     "startMonth": 6
+    }
+   ],
+   "primary": {
+    "title": "Senior Software Engineer",
+    "company": "Sentry",
+    "startYear": 2022,
+    "startMonth": 6
+   },
+   "tenureStart": "2022-06",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 21,
+   "profileText": "Senior Software Engineer at Sentry | Mostly front-end things @getsentry  | Sentry Senior Software Engineer ",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Sentry",
+    "companyStatus": "active",
+    "raisedUsd": 217000000,
+    "lastRoundUsd": 90000000,
+    "lastRoundStage": "series e",
+    "valuationUsd": 3000000000,
+    "employees": 313,
+    "users": 4000000,
+    "arrUsd": 128000000,
+    "ycBatch": "",
+    "hot": true,
+    "joinedRole": "2022-06",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Malachi Willey is a Senior Software Engineer at Sentry, a $3B+ ARR unicorn SaaS company (sources: exa.ai, Sacra, LinkedIn, Contrary)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "strong",
+   "llmGrade": "strong",
+   "evidence": "Bachelor of Science (BS), Biomedical Engineering, University of Wisconsin-Madison; personal projects such as PhyloQuiz with a life-science theme."
+  }
+ },
+ {
+  "id": "matthew-mcateer",
+  "name": "Matthew McAteer",
+  "expect": "eligible",
+  "input": {
+   "name": "Matthew McAteer",
+   "currents": [
+    {
+     "title": "Sr. Software Engineer, Machine Learning - Agent Data & Optimization",
+     "company": "Meta",
+     "startYear": 2026,
+     "startMonth": 6
+    }
+   ],
+   "primary": {
+    "title": "Sr. Software Engineer, Machine Learning - Agent Data & Optimization",
+    "company": "Meta",
+    "startYear": 2024,
+    "startMonth": 3
+   },
+   "tenureStart": "2024-03",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 204,
+   "profileText": "AI/ML Engineer @ Meta | Ex-Google, OpenRouter, Imbue, MGH | BitTensor (TAO) Co-Inventor | Former Neuroscience Researcher | With more than a decade in machine learning and artificial intelligence engineering, I’m developing GenAI applications at Meta Reality Labs. Previously, I ran an ML development consultancy focused on building cutting-edge solutions. \n\nWith deep expertise in natural language processing, computer vision, and MLOps, I help companies leverage the power of ML to solve complex business challenges. My clients benefit from custom models and pipelines designed to extract impactful insights from data. I have an extensive track record of delivering AI systems from ideation to production while ensuring ro | Interested in synthetic biology, biological aging, machine learning and Artificial Intelligence.\r\n \r\n..also dogs and bad puns. | Meta Sr. Software Engineer, Machine Learning - Agent Data & Optimization • Improvements to to Meta’s AI models using formal verification and bespoke data generation",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Meta Platforms (Meta Reality Labs)",
+    "companyStatus": "active",
+    "raisedUsd": 0,
+    "lastRoundUsd": 0,
+    "lastRoundStage": "/",
+    "valuationUsd": 1840000000000,
+    "employees": 67300,
+    "users": 3090000000,
+    "arrUsd": 241610000000,
+    "ycBatch": "/",
+    "hot": false,
+    "joinedRole": "2024-03",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Matthew McAteer is a Sr. Software Engineer, ML at Meta (Meta Reality Labs, public company, ~67k employees, $201B 2025 revenue, $1.84T Sep 2026 market cap), joined 2024-03 (linkedin.com/in/matthewmcateer0, ex 5cubeLabs CEO)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "strong",
+   "llmGrade": "strong",
+   "evidence": "Holds a Bachelor of Science in Cell/Cellular and Molecular Biology from Brown University; worked in labs at Brown, MIT, Mass General Hospital on age-related diseases; experience building ML pipelines for drug discovery and healthcare privacy (Foresight, matthewmcateer.me)."
+  }
+ },
+ {
+  "id": "shihanwan",
+  "name": "ShiHan Wan",
+  "expect": "eligible",
+  "input": {
+   "name": "ShiHan Wan",
+   "currents": [
+    {
+     "title": "Member of Technical Staff",
+     "company": "Fleet AI, Inc.",
+     "startYear": 2026,
+     "startMonth": 2
+    }
+   ],
+   "primary": {
+    "title": "Member of Technical Staff",
+    "company": "Fleet AI, Inc.",
+    "startYear": 2026,
+    "startMonth": 2
+   },
+   "tenureStart": "2026-02",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 44,
+   "profileText": "Farming code ‍ | Tending my code garden 🧑🏻‍🌾 | Fleet AI, Inc. Member of Technical Staff RL ",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Fleet AI, Inc.",
+    "companyStatus": "active",
+    "raisedUsd": 45000000,
+    "lastRoundUsd": 60000000,
+    "lastRoundStage": "/unknown",
+    "valuationUsd": 500000000,
+    "employees": 103,
+    "users": 5300,
+    "arrUsd": 63000000,
+    "ycBatch": "/unknown",
+    "hot": true,
+    "joinedRole": "2026-02",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "ShiHan Wan is Member of Technical Staff at Fleet AI, Inc. (joined 2026-02), a hot frontier AI agent platform with $63M ARR, $45-60M+ funding, and 100+ employees (Sacra, ARR Club, Exa, LinkedIn, svatlas)."
+   }
+  },
+  "lifeSci": null
+ },
+ {
+  "id": "danvk",
+  "name": "Dan Vanderkam",
+  "expect": "eligible",
+  "input": {
+   "name": "Dan Vanderkam",
+   "currents": [
+    {
+     "title": "Independent Software Developer",
+     "company": "Freelance",
+     "startYear": 2023,
+     "startMonth": 3
+    }
+   ],
+   "primary": {
+    "title": "Independent Software Developer",
+    "company": "Freelance",
+    "startYear": 2023,
+    "startMonth": 3
+   },
+   "tenureStart": "2023-03",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 876,
+   "profileText": "Independent Software Developer, author of Effective TypeScript. Formerly Google, Sidewalk Labs. | Independent Software Developer, formerly at Sidewalk Labs and Google. Author of _Effective TypeScript_: https://amzn.to/3UjPrsK | Freelance Independent Software Developer Writing, speaking, working on personal projects and doing some occasional freelancing.\n\nHighlights include:\n- Writing the second edition of Effective TypeScript\n- Doing a batch at Recurse Center, in which I implemented a major new feature in the TypeScript compiler.",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Freelance",
+    "companyStatus": "active",
+    "raisedUsd": 0,
+    "lastRoundUsd": 0,
+    "lastRoundStage": "",
+    "valuationUsd": 0,
+    "employees": 1,
+    "users": 0,
+    "arrUsd": 0,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2023-03",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Dan Vanderkam is an independent freelance software developer and author (Effective TypeScript), operating solo since 2023; no company, funding, or team (danvk.org, LinkedIn)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "strong",
+   "llmGrade": "strong",
+   "evidence": "Worked on open source genome visualizations at Mt. Sinai's Icahn School of Medicine, as confirmed by gitnation.com/person/dan_vanderkam: 'he previously worked on open source genome visualizations at Mt. Sinai's Icahn School of Medicine' and LinkedIn job history."
+  }
+ },
+ {
+  "id": "anthonycorletti",
+  "name": "Anthony Corletti",
+  "expect": "eligible",
+  "input": {
+   "name": "Anthony Corletti",
+   "currents": [
+    {
+     "title": "Founding Engineer",
+     "company": "Crosby",
+     "startYear": 2025,
+     "startMonth": 3
+    }
+   ],
+   "primary": {
+    "title": "Founding Engineer",
+    "company": "Crosby",
+    "startYear": 2025,
+    "startMonth": 3
+   },
+   "tenureStart": "2025-03",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 125,
+   "profileText": "Building crosby.ai | anthonycorletti.com | Crosby Founding Engineer Building systems and infrastructure for developers, lawyers, and agents.",
+   "engineeringEvidence": true,
+   "priorText": "",
+   "web": {
+    "company": "Crosby",
+    "companyStatus": "active",
+    "raisedUsd": 85000000,
+    "lastRoundUsd": 60000000,
+    "lastRoundStage": "series b",
+    "valuationUsd": 400000000,
+    "employees": 106,
+    "users": 130,
+    "arrUsd": 0,
+    "ycBatch": "",
+    "hot": true,
+    "joinedRole": "2025-03",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Anthony Corletti is founding engineer at frontier AI legal startup Crosby (joined 2025-03, 100+ employees, $85M raised, $400M valuation, see sacra.com/c/crosby and LinkedIn)."
+   }
+  },
+  "lifeSci": null
+ },
+ {
+  "id": "barisozmen",
+  "name": "Barış Özmen",
+  "expect": "eligible",
+  "input": {
+   "name": "Barış Özmen",
+   "currents": [
+    {
+     "title": "Founder",
+     "company": "Stealth Startup",
+     "startYear": 2023,
+     "startMonth": 2
+    }
+   ],
+   "primary": {
+    "title": "Founder",
+    "company": "Stealth Startup",
+    "startYear": 2023,
+    "startMonth": 2
+   },
+   "tenureStart": "2023-02",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 79,
+   "profileText": "Independent Researcher. Startup Factory, Encrypted Computation | prev. AI at Meta and LinkedIn | bozmen.io\nx.com/barisozmen_twi | Independent Researcher. Ex-Facebook and LinkedIn ML Engineer\r\n\r\nbozmen.io/about | Stealth Startup Founder Our Apps:\n- mojimori.app\n- missingworkbook.com\n- foliofact.com\n- booksfromgreats.com",
+   "engineeringEvidence": true,
+   "priorText": "Stealth Startup: none found",
+   "web": {
+    "company": "Stealth Startup",
+    "companyStatus": "active",
+    "raisedUsd": 0,
+    "lastRoundUsd": 0,
+    "lastRoundStage": "",
+    "valuationUsd": 0,
+    "employees": 1,
+    "users": 0,
+    "arrUsd": 0,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2023-02",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Barış Özmen is founder of a one-person active Stealth Startup (since 2023-02), self-described as a 'software factory' and semi-autonomous research lab, with no evidence of funding, users, or notable scale (bozmen.io/about, LinkedIn)."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "strong",
+   "llmGrade": "strong",
+   "evidence": "R&D Engineer, Bioinformatics at Totient (2016-10 to 2019-05), a biotech startup, and work on genomics/bioinformatics projects (securegenomics repo) confirm strong life science experience. Source: LinkedIn and GitHub."
+  }
+ },
+ {
+  "id": "moritzWa",
+  "name": "Moritz Wallawitsch (anchor)",
+  "expect": "anchor",
+  "input": {
+   "name": "Moritz Wallawitsch",
+   "currents": [
+    {
+     "title": "Co-Founder",
+     "company": "Arca",
+     "startYear": 2026,
+     "startMonth": 8
+    }
+   ],
+   "primary": {
+    "title": "Co-Founder",
+    "company": "Arca",
+    "startYear": 2026,
+    "startMonth": 8
+   },
+   "tenureStart": "2026-08",
+   "lastEndedYm": null,
+   "insights": null,
+   "followers": 131,
+   "profileText": "Founding Eng at Stealth | Arca Co-Founder ",
+   "engineeringEvidence": true,
+   "priorText": "Stealth: No public outcomes",
+   "web": {
+    "company": "Arca",
+    "companyStatus": "active",
+    "raisedUsd": null,
+    "lastRoundUsd": null,
+    "lastRoundStage": null,
+    "valuationUsd": null,
+    "employees": null,
+    "users": null,
+    "arrUsd": null,
+    "ycBatch": "",
+    "hot": false,
+    "joinedRole": "2026-08",
+    "acquiredEarnout": false,
+    "publicFigure": false,
+    "investorPrimary": false,
+    "dataError": null,
+    "summary": "Web check matched a NAMESAKE (Arca, AI wealth manager, CEO Rron Rexha, $64M) instead of arca.inc; discarded. Moritz co-founded RemNote (GC seed) and is now co-founder of arca.inc; no funding for arca.inc found in the snippets."
+   }
+  },
+  "lifeSci": {
+   "profileGrade": "none",
+   "llmGrade": "moderate",
+   "evidence": "Self-report of 'building AI for life sciences' at Stealth as of 2026; previous work does not indicate clinical/biopharma role or credential."
+  }
+ }
+]

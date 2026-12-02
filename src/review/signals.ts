@@ -22,6 +22,11 @@ export interface LifeSciSignal {
 const STUDENT_STINT = /\b(student|intern|internship|undergrad\w*|research assistant|visiting|fellow|trainee|volunteer|summer)\b/i;
 const NON_DEGREE = /\b(visiting|exchange|non-?degree|certificate|summer|study abroad|coursework|undergraduate researcher)\b/i;
 
+// Business, admin, sales and similar roles at a health organization are not life-science work.
+const NON_TECH_ROLE = /(business|sales|account|operations?|administrat\w*|\badmin\b|recruit\w*|marketing|specialist|coordinator|assistant|consultant|finance|customer|support|human resources|\bhr\b|manager|director|executive|partnerships?)/i;
+const TECH_WORD = /(engineer|developer|scientist|software|\bdata\b|machine learning|research|bioinformatic|programmer|architect|technical|\bcto\b|informatic|\bml\b|\bai\b|physician|doctor|clinician|nurse|pharmacist|biolog|chemist)/i;
+export const isNonTechHealthRole = (title: string): boolean => NON_TECH_ROLE.test(title) && !TECH_WORD.test(title);
+
 const first = (re: RegExp, text: string): string | null => text.match(re)?.[0] ?? null;
 
 export function lifeSciSignal(u: any): LifeSciSignal {
@@ -35,7 +40,8 @@ export function lifeSciSignal(u: any): LifeSciSignal {
   for (const e of exps.slice(0, 8)) {
     const empText = `${e.company ?? ""} | ${e.title ?? ""}`;
     const w = first(LIFE_SCI_STRONG, empText) ?? first(LIFE_SCI_EMPLOYER, empText);
-    if (w) hits.push({ level: STUDENT_STINT.test(e.title ?? "") ? 1 : 3, text: `${e.title ? e.title + " @ " : ""}${e.company} (${w})${STUDENT_STINT.test(e.title ?? "") ? " [short student/intern stint]" : ""}` });
+    const nonTech = isNonTechHealthRole(e.title ?? "");
+    if (w) hits.push({ level: STUDENT_STINT.test(e.title ?? "") || nonTech ? 1 : 3, text: `${e.title ? e.title + " @ " : ""}${e.company} (${w})${STUDENT_STINT.test(e.title ?? "") ? " [short student/intern stint]" : nonTech ? " [non-technical role at a health org]" : ""}` });
   }
   for (const e of edus) {
     const w = first(LIFE_SCI_STRONG, `${e.field_of_study ?? ""} ${e.degree ?? ""}`);
