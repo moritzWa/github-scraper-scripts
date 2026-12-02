@@ -2,6 +2,7 @@
 // applied to LinkedIn data BEFORE any LLM call so skipped profiles cost nothing more.
 import type { LinkedInProfile } from "../graph-scraper/core/scraper-helpers/linkedin-research.js";
 import { regionOf, Region } from "../discovery/geo.js";
+import { primaryCurrent, roleKind, isMarketplaceContract } from "./roles.js";
 
 export const TARGET_SCHOOL_PATTERNS: Array<[string, RegExp]> = [
   ["Harvard", /harvard/i],
@@ -26,7 +27,16 @@ export function targetSchool(name?: string | null): string | null {
 
 const GRAD_DEGREE = /\b(master|m\.?s\.?c?\b|m\.?eng|mba|ph\.?d|doctor|m\.?a\.?\b|mph|msc|ms\b)/i;
 const UNDERGRAD_DEGREE = /\b(bachelor|b\.?s\.?c?\b|b\.?a\.?\b|a\.?b\.?\b|s\.?b\.?\b|b\.?eng|bsc|undergrad)/i;
-const NOT_UNDERGRAD_SCHOOL = /\b(high school|secondary school|prep school|preparatory school|gymnasium|lyceum|bootcamp|boot camp|general assembly|flatiron school|hack reactor|app academy|lambda school|codesmith|fullstack academy|springboard|le wagon|coursera|udacity|udemy|edx|level up in tech|escola t[eé]cnica|colegio|liceo)\b/i;
+const NOT_UNDERGRAD_SCHOOL = /\b(high school|secondary school|prep school|preparatory school|preparatory|prep|gymnasium|lyceum|lyc[eé]e|collegiate institute|bootcamp|boot camp|general assembly|flatiron school|hack reactor|app academy|lambda school|codesmith|fullstack academy|springboard|le wagon|coursera|udacity|udemy|edx|level up in tech|y combinator|techstars|thiel fellowship|entrepreneur first|south park commons|escola t[eé]cnica|colegio|liceo)\b/i;
+// A name ending in "School" / "Academy" is a high school or program unless it is clearly a university unit.
+const UNIVERSITY_UNIT = /(universit|universid|universit[eéä]|\bcollege\b|institute of|institut\b|polytechni|school of |graduate school|business school|law school|medical school|kennedy school|wharton|juilliard|\b(naval|military|air force|coast guard|merchant marine) academy|\bmit\b|caltech|\bepfl\b|\beth\b|\biit\b|hochschule)/i;
+const SCHOOLISH_NAME = /(\bschool|\bacademy|\bseminary|\bfellowship|\bprogram)\s*$/i;
+export function isNonUniversity(school: string | null | undefined): boolean {
+  const s = (school ?? "").trim();
+  if (!s) return false;
+  if (NOT_UNDERGRAD_SCHOOL.test(s)) return true;
+  return SCHOOLISH_NAME.test(s) && !UNIVERSITY_UNIT.test(s);
+}
 const NON_SOFTWARE = /\b(mechanical|structural|civil|energy|chemical|electrical|hardware|manufacturing|process engineer|field engineer|sales engineer|solutions engineer|support engineer|quality engineer)\b/i;
 const SOFTWARE_TITLE = /\b(software|full[- ]?stack|front[- ]?end|back[- ]?end|swe|developer|member of technical staff|mts|founding eng(ineer)?|founder|co-?founder|cto|engineer|eng|ai engineer|ml engineer|machine learning|data engineer|technical|tech lead)\b/i;
 // "Founding Eng", "Founding Engineer", "Founding Software Engineer"... count like founders for the tenure rule.
@@ -46,10 +56,16 @@ const ENGINEERING_WORD = /\b(engineers?|engineering|developer|software|swe|mts|m
 
 // Returns the flag text when the current title is not an engineering title. Founding Eng / CTO / technical
 // founders count as engineering; a CEO-only title needs repo evidence of engineering work (hasEngineeringEvidence).
+const HARD_NON_ENGINEERING = /product (manager|owner|lead|marketing|operations)|program(me)? manager|project manager|\btpm\b|ambassador|campus|developer relations|devrel|community|board member|\bscouts?\b|evangelist|advocate|recruit(er|ing)|\bsales\b|account (executive|manager)|marketing|designer|training specialist|\btrainer\b/i;
+
 export function titleGuard(role: string | null | undefined, hasEngineeringEvidence = false): string | null {
   if (!role) return null;
   const guard = `title guard: "${role}" is not an engineering title (capped at tier B)`;
-  if (/pre-?sales|ambassador|strategist|evangelist|advocate|training specialist|\btrainer\b|deployment specialist|office of the|chief of staff|business operations/i.test(role)) return guard;
+  const hardGuard = `title guard: "${role}" is a non-engineering role (capped at tier C)`;
+  // Clearly non-engineering functions: tier C unless the title also says engineer/developer/founder.
+  if (/training specialist|\btrainer\b/i.test(role)) return hardGuard;
+  if (HARD_NON_ENGINEERING.test(role) && !/\b(engineer|engineering|developer|founder|co-?founder|cto|founding)\b/i.test(role.replace(/developer (relations|advocate)/i, ""))) return hardGuard;
+  if (/pre-?sales|strategist|deployment specialist|office of the|chief of staff|business operations/i.test(role)) return guard;
   if (MANAGER_TITLE.test(role) && !/\b(founder|co-?founder|cto|founding)\b/i.test(role)) return guard;
   if (ENGINEERING_WORD.test(role) || /\bfounding\b/i.test(role)) return null;
   if (CEO_TITLE.test(role) || /\b(founder|co-?founder)\b/i.test(role)) {
@@ -74,6 +90,7 @@ export interface HardFilterResult {
   startDate: string | null; // YYYY-MM
   monthsAtCompany: number | null;
   isFounder: boolean;
+  marketplaceContractor?: boolean; // a current role is marketplace/data-labeling contract work (ignored as the current role)
 }
 
 export function evaluateHardFilters(
@@ -95,7 +112,12 @@ export function evaluateHardFilters(
   // --- education
   const endYear = (e: { end_year: string }) => Number(e.end_year) || null;
   // High schools and bootcamps are not the undergrad; among degrees prefer a target school, else the earliest.
-  const real = edus.filter((e) => !NOT_UNDERGRAD_SCHOOL.test(e.school ?? ""));
+  // Also by degree/field: a high-school diploma, or an entry with no degree that ended before the first university started.
+  const firstUniStart = Math.min(...edus.filter((e) => !isNonUniversity(e.school) && !/high school|diploma|secondary/i.test(e.degree ?? "")).map((e) => Number(e.start_year) || 9999));
+  const preUniversity = (e: (typeof edus)[number]) =>
+    (/high school|secondary|\bged\b|diploma/i.test(e.degree ?? "") && !/associate|bachelor|master|post|graduate/i.test(e.degree ?? "")) ||
+    (!(e.degree ?? "").trim() && !!endYear(e) && firstUniStart < 9999 && endYear(e)! <= firstUniStart);
+  const real = edus.filter((e) => !isNonUniversity(e.school) && !preUniversity(e));
   const undergrads = real.filter((e) => !GRAD_DEGREE.test(e.degree ?? "") || UNDERGRAD_DEGREE.test(e.degree ?? ""));
   const pool = undergrads.length ? undergrads : real;
   // Coursework/certificates at a target school (no degree) must not outrank the real undergrad degree.
@@ -167,9 +189,22 @@ export function evaluateHardFilters(
   // ("Sep 2026 - Sep 2026", is_current false): treat a zero-length role that ended within 3 months as ongoing.
   const promotionArtifact = () =>
     exps.find((e) => e.start_year && e.end_year && monthIdx(e.start_year, e.start_month) === monthIdx(e.end_year, e.end_month) && nowIdx - monthIdx(e.end_year, e.end_month) <= 3) ?? null;
-  const cur = exps.find((e) => e.is_current) ?? exps.find((e) => !e.end_year && !e.end_month && e.start_year) ?? promotionArtifact();
+  const open = exps.filter((e) => e.is_current);
+  const openEnded = open.length ? open : exps.filter((e) => !e.end_year && !e.end_month && e.start_year);
+  const pa = promotionArtifact();
+  const currents = openEnded.length ? openEnded : pa ? [pa] : [];
+  // Several current roles: engineering employment / founder beats board seats, advising, ambassador and marketplace-contract gigs.
+  const { primary: cur, ignored } = primaryCurrent(currents);
+  const contractors = ignored.filter((i) => i.kind === "contractor").map((i) => i.exp);
+  res.marketplaceContractor = contractors.length > 0;
+  for (const c of contractors) res.flags.push(`marketplace contractor (not employment): "${c.title}" @ ${c.company} ignored as current role`);
   if (!cur) {
     res.flags.push("no current role listed (between roles / stealth?)");
+    if (contractors.length) {
+      const last = exps.find((e) => !isMarketplaceContract(e) && ["engineering", "founder"].includes(roleKind(e)));
+      if (last) { res.role = last.title || null; res.company = last.company || null; res.flags.push(`last real role shown: ${last.title} @ ${last.company}`); }
+      res.flags.push("contractor cap: only current role is marketplace contract work");
+    }
   } else {
     res.role = cur.title || null;
     res.company = cur.company || null;
@@ -197,6 +232,7 @@ export function evaluateHardFilters(
         res.flags.push(res.isFounder ? `${when} in current founder/founding role` : `${when} at current company (just joined)`);
       }
       if (cur.start_month === 1 || !cur.start_month) res.flags.push("January/unknown start month: may be a placeholder");
+      if (contractors.length && res.monthsAtCompany < 11) res.flags.push("contractor cap: real role is under 11 months, contract gig does not count");
     } else res.skipReasons.push("no start date for current role");
 
     if (/intern/i.test(cur.title ?? "") || /intern/i.test(cur.job_type ?? "")) res.skipReasons.push("internship, not full-time");
@@ -227,6 +263,7 @@ export function evaluateHardFilters(
 export function assignTier(score: number, max: number, flags: string[]): "A" | "B" | "C" | null {
   const f = score / max;
   const hasMajorFlag = flags.some((x) => /placeholder|check manually|no current role|check career history|title guard/.test(x));
+  if (flags.some((x) => /^contractor cap|capped at tier C/.test(x))) return f >= 0.4 ? "C" : null;
   if (f >= 0.62 && !hasMajorFlag) return "A";
   if (f >= 0.5) return "B";
   if (f >= 0.4) return "C";

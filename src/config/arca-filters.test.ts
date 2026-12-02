@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignTier, evaluateHardFilters, MAX_SCHOOL_BONUS, MASTERS_ONLY_SCHOOL_BONUS, targetSchool, titleGuard } from "./arca-filters.js";
+import { assignTier, evaluateHardFilters, MAX_SCHOOL_BONUS, MASTERS_ONLY_SCHOOL_BONUS, isNonUniversity, targetSchool, titleGuard } from "./arca-filters.js";
 import { regionOf } from "../discovery/geo.js";
 import { linkedinSlug, normalizeName, parseCsv } from "../discovery/dedupe.js";
 import { createLimiter } from "../utils/limiter.js";
@@ -225,5 +225,80 @@ describe("helpers", () => {
   it("computes priority with lineage blending", () => {
     expect(computePriority(50, "following", 1)).toBe(40);
     expect(computePriority(50, "following", 2, 100)).toBeCloseTo(((50 * 0.7 + 100 * 0.3) * 0.8) / Math.sqrt(2), 1);
+  });
+});
+
+const exp = (company: string, title: string, over: any = {}) => ({ company, title, location: "New York, NY", description: "", date_range: "", duration: "", start_month: 3, start_year: 2024, end_month: "", end_year: "", is_current: true, job_type: "", ...over });
+
+describe("marketplace contractors in hard filters", () => {
+  const thejasExps = [
+    exp("Mercor", "AI Training Specialist, Software Engineering", { start_month: 10, start_year: 2026, description: "Expert software engineering demonstrations and evaluation data for training and benchmarking AI agents" }),
+    exp("Everroam", "Founder & Software Engineer", { start_month: 8, start_year: 2026 }),
+    exp("SOMETHINGS", "AI Software Engineer Intern", { start_month: 5, start_year: 2025, end_month: 8, end_year: 2025, is_current: false }),
+  ];
+  it("Thejas: contractor role is not the current role, flagged and capped at C; Everroam is primary", () => {
+    const r = evaluateHardFilters(profile({ experiences: thejasExps }), NOW);
+    expect(r.company).toBe("Everroam");
+    expect(r.marketplaceContractor).toBe(true);
+    expect(r.flags.join()).toMatch(/marketplace contractor \(not employment\)/);
+    expect(r.monthsAtCompany).toBe(3);
+    expect(assignTier(80, 100, r.flags)).toBe("C");
+  });
+  it("a Mercor Software Engineer on payroll is a normal employee (no flag, own tenure clock)", () => {
+    const r = evaluateHardFilters(profile({ experiences: [exp("Mercor", "Software Engineer", { job_type: "Full-time", description: "Building the matching platform in TypeScript" })] }), NOW);
+    expect(r.marketplaceContractor).toBe(false);
+    expect(r.company).toBe("Mercor");
+    expect(r.flags.join()).not.toMatch(/contractor/);
+    expect(assignTier(80, 100, r.flags)).toBe("A");
+  });
+  it("contract gig as the only current role: no tenure, no company signals, capped", () => {
+    const r = evaluateHardFilters(profile({ experiences: [thejasExps[0], exp("Stripe", "Software Engineer", { start_year: 2022, end_year: 2026, end_month: 9, is_current: false })] }), NOW);
+    expect(r.monthsAtCompany).toBeNull();
+    expect(r.startDate).toBeNull();
+    expect(r.flags.join()).toMatch(/last real role shown: Software Engineer @ Stripe/);
+    expect(assignTier(80, 100, r.flags)).toBe("C");
+  });
+  it("a long real job keeps its tier even with a side contract gig", () => {
+    const r = evaluateHardFilters(profile({ experiences: [exp("Outlier", "AI Trainer", { start_year: 2026, start_month: 5 }), exp("Acme", "Software Engineer", { start_year: 2023 })] }), NOW);
+    expect(r.company).toBe("Acme");
+    expect(r.marketplaceContractor).toBe(true);
+    expect(assignTier(80, 100, r.flags)).toBe("A");
+  });
+});
+
+describe("primary current role", () => {
+  it("Dhruv: founding/engineering role beats a board seat", () => {
+    const r = evaluateHardFilters(profile({ experiences: [exp("Pepper NYC", "Board Member", { start_year: 2026, start_month: 2 }), exp("Sparx", "Software Engineer", { start_year: 2024 })] }), NOW);
+    expect(r.company).toBe("Sparx");
+    expect(r.role).toBe("Software Engineer");
+  });
+});
+
+describe("non-engineering titles", () => {
+  it("product managers, ambassadors, devrel, community, scouts are capped at C; engineer titles pass", () => {
+    for (const t of ["Senior Product Manager", "Technical Program Manager", "GMI Cloud Ambassador", "Campus Lead", "Developer Relations", "Community Lead", "Scout", "Board Member"])
+      expect(titleGuard(t), t).toMatch(/tier C/);
+    for (const t of ["Product Engineer", "Developer Relations Engineer", "Engineering Manager, Platform"]) expect(titleGuard(t, true) ?? "", t).not.toMatch(/tier C/);
+    for (const t of ["Office of the President", "Chief of Staff", "Business Operations", "Operations Manager"]) expect(titleGuard(t), t).toMatch(/tier B/);
+    expect(assignTier(80, 100, [titleGuard("Senior Product Manager")!])).toBe("C");
+    expect(assignTier(80, 100, [titleGuard("Office of the President")!])).toBe("B");
+  });
+});
+
+describe("non-university schools", () => {
+  const no = ["Dwight-Englewood School", "Phillips Exeter Academy", "Stuyvesant High School", "Flatiron School", "Y Combinator", "Hack Reactor", "App Academy", "General Assembly", "Lambda School", "Springboard", "Level Up in Tech", "Collegiate School", "Toronto Collegiate Institute", "Lycee Francais de New York", "Horace Mann Preparatory"];
+  const yes = ["Stanford Graduate School of Business", "The Wharton School", "NYU Stern School of Business", "Harvard Kennedy School", "Harvard Business School", "Colorado School of Mines", "Rhode Island School of Design", "London School of Economics", "United States Naval Academy", "Cornell University", "Georgia Institute of Technology", "Santa Monica College", "The Juilliard School", "Columbia Business School"];
+  it.each(no)("%s is not a university", (s) => expect(isNonUniversity(s)).toBe(true));
+  it.each(yes)("%s is a university", (s) => expect(isNonUniversity(s)).toBe(false));
+  it("uses degree and dates: high-school diploma and an earlier no-degree entry are skipped; unknown school stays flagged", () => {
+    const edu = (school: string, degree: string, s: string, e: string) => ({ school, degree, field_of_study: "", date_range: "", start_year: s, end_year: e });
+    const p = profile({ educations: [edu("Santa Monica College", "", "2023", "2024"), edu("The George Washington University", "", "2021", "2023"), edu("Dwight-Englewood School", "High School Diploma", "2018", "2021")] });
+    const r = evaluateHardFilters(p, NOW);
+    expect(r.school).toBe("The George Washington University");
+    const hs = evaluateHardFilters(profile({ educations: [edu("Dwight-Englewood School", "High School Diploma", "2018", "2021")] }), NOW);
+    expect(hs.school).toBeNull();
+    expect(hs.flags.join()).toMatch(/School: none/);
+    const nodeg = evaluateHardFilters(profile({ educations: [edu("Some Town Sixth Form", "", "2015", "2017"), edu("Ohio State", "BS", "2018", "2022")] }), NOW);
+    expect(nodeg.school).toBe("Ohio State");
   });
 });
