@@ -7,6 +7,7 @@ describe("mobility", () => {
     expect(mobility({ company: null, role: null }).level).toBe("high");
   });
   it("is low for a founder of a growing startup", () => {
+    expect(mobility({ company: "o1.exchange", role: "Cofounder / CEO", isFounder: true, hireability: 3, ycText: "Cofounder/CEO at o1.exchange | backed by Coinbase Ventures, a16z sr, AllianceDAO", insights: { employeeCount: 4, headcountGrowth1y: 0, foundedYear: 2024 } }).level).toBe("low");
     expect(mobility({ company: "Acme", role: "CTO", isFounder: true, hireability: 1, insights: { employeeCount: 40, headcountGrowth1y: 80, headcountGrowth6m: 30, foundedYear: 2025 } }).level).toBe("low");
   });
   it("is high for a tiny stagnant founder company and follows hireability otherwise", () => {

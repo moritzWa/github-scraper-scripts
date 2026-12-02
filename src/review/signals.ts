@@ -19,6 +19,9 @@ export interface LifeSciSignal {
   bonus: number;
 }
 
+const STUDENT_STINT = /\b(student|intern|internship|undergrad\w*|research assistant|visiting|fellow|trainee|volunteer|summer)\b/i;
+const NON_DEGREE = /\b(visiting|exchange|non-?degree|certificate|summer|study abroad|coursework|undergraduate researcher)\b/i;
+
 const first = (re: RegExp, text: string): string | null => text.match(re)?.[0] ?? null;
 
 export function lifeSciSignal(u: any): LifeSciSignal {
@@ -27,15 +30,16 @@ export function lifeSciSignal(u: any): LifeSciSignal {
   const edus: any[] = li.educations ?? [];
   const hits: Array<{ level: 1 | 2 | 3; text: string }> = [];
 
-  // 3: employer / title / degree in the domain
-  for (const e of exps.slice(0, 6)) {
+  // 3: a real employer / role / degree in the domain. A short student stint (visiting student, intern, fellow,
+  // research assistant) or a non-degree program is weak (level 1), never strong.
+  for (const e of exps.slice(0, 8)) {
     const empText = `${e.company ?? ""} | ${e.title ?? ""}`;
     const w = first(LIFE_SCI_STRONG, empText) ?? first(LIFE_SCI_EMPLOYER, empText);
-    if (w) hits.push({ level: 3, text: `${e.title ? e.title + " @ " : ""}${e.company} (${w})` });
+    if (w) hits.push({ level: STUDENT_STINT.test(e.title ?? "") ? 1 : 3, text: `${e.title ? e.title + " @ " : ""}${e.company} (${w})${STUDENT_STINT.test(e.title ?? "") ? " [short student/intern stint]" : ""}` });
   }
   for (const e of edus) {
     const w = first(LIFE_SCI_STRONG, `${e.field_of_study ?? ""} ${e.degree ?? ""}`);
-    if (w) hits.push({ level: 3, text: `${e.degree || "degree"} in ${e.field_of_study || w} (${e.school})` });
+    if (w) hits.push({ level: NON_DEGREE.test(e.degree ?? "") ? 1 : 3, text: `${e.degree || "degree"} in ${e.field_of_study || w} (${e.school})${NON_DEGREE.test(e.degree ?? "") ? " [non-degree stint]" : ""}` });
   }
   // 2: headline, GitHub bio/company, role descriptions, About
   const bioText = `${u.bio ?? ""} ${u.company ?? ""} ${li.headline ?? ""}`;
@@ -43,7 +47,7 @@ export function lifeSciSignal(u: any): LifeSciSignal {
   if (bw) hits.push({ level: 2, text: `bio/headline mentions "${bw}"` });
   for (const e of exps.slice(0, 6)) {
     const w = first(LIFE_SCI_STRONG, e.description ?? "");
-    if (w) hits.push({ level: 2, text: `role at ${e.company} mentions "${w}"` });
+    if (w) hits.push({ level: STUDENT_STINT.test(e.title ?? "") ? 1 : 2, text: `role at ${e.company} mentions "${w}"` });
   }
   const aw = first(LIFE_SCI_STRONG, li.about ?? "");
   if (aw) hits.push({ level: 2, text: `LinkedIn About mentions "${aw}"` });

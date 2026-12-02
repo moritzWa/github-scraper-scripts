@@ -252,6 +252,10 @@ export function evaluateHardFilters(
       if (gr !== "OTHER") res.flags.push(`location from GitHub profile: ${githubLocation}`);
     }
   }
+  const profRegion = [regionOf(li.location), regionOf(li.city)].find((r) => r === "NYC" || r === "SF");
+  const roleRegion = regionOf(cur?.location);
+  if (profRegion && (roleRegion === "NYC" || roleRegion === "SF") && profRegion !== roleRegion)
+    res.flags.push(`location conflict: LinkedIn profile says ${li.location || li.city}, current role says ${cur?.location}: verify`);
   if (res.region === "OTHER") res.skipReasons.push(`location outside NYC/SF (${locText})`);
   else if (res.region === "UNKNOWN") res.flags.push("location unknown: check manually");
   else if (res.region === "SF") res.flags.push("SF, ranked below NYC");

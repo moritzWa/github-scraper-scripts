@@ -17,7 +17,7 @@ export interface Exp {
 // Expert-marketplace / data-labeling employers: work there is usually hourly contract work, not payroll employment.
 export const MARKETPLACE_EMPLOYER = /\b(mercor|outlier|remotasks|scale ai|surge ai|dataannotation|data annotation|turing|invisible (technologies|agency)?|micro1|alignerr|labelbox|handshake ai|prolific|toloka|appen|telus (digital|international)|crowdgen|lionbridge|cloudfactory|welocalize|sama|centaur labs|snorkel (ai )?expert|deccan ai|uber ai solutions|braintrust|upwork|fiverr|toptal)\b/i;
 
-const GIG_TITLE = /\b(ai (training|data) (specialist|expert)|ai trainer|ai tutor|training specialist|data (labeler|labeller|annotator|specialist)|annotator|labeler|labeller|\brater\b|search (quality )?rater|evaluator|expert reviewer|domain expert|subject matter expert|\bsme\b|rlhf|prompt (engineer )?contributor|ai (writer|reviewer)|software engineering expert|code (reviewer|evaluator)|generalist|ai (red[- ]?team|safety) contributor|contributor,? ai)\b/i;
+const GIG_TITLE = /\b(ai (training|data) (specialist|expert)|ai trainer|ai tutor|training specialist|data (labeler|labeller|annotator|specialist)|annotator|labeler|labeller|\brater\b|search (quality )?rater|evaluator|expert reviewer|domain expert|subject matter expert|\bsme\b|rlhf|prompt (engineer )?contributor|ai (writer|reviewer)|(software engineering|swe|coding|code|engineering) expert|code (reviewer|evaluator)|generalist|ai (red[- ]?team|safety) contributor|contributor,? ai)\b/i;
 const GIG_DESC = /(demonstrations|evaluation data|training and benchmarking|benchmarking (ai|llm)|rlhf|data labell?ing|annotat(e|ing|ion)|rubrics?|evaluat\w* (ai|llm) (models?|agents?|responses?)|human feedback|expert (human )?feedback|preference data|prompt\w* writing|red[- ]?team(ing)?)/i;
 const GIG_JOB_TYPE = /(contract|freelance|part[- ]?time|temporary|per diem|self[- ]employed|casual)/i;
 // real engineering titles: kept as employment even at a marketplace employer unless the description/job type says gig
@@ -26,6 +26,8 @@ const REAL_ENGINEER_TITLE = /\b(software engineer|swe|member of technical staff|
 export function isMarketplaceContract(e: Exp): boolean {
   const title = e.title ?? "", company = e.company ?? "", desc = e.description ?? "", jt = e.job_type ?? "";
   const gigTitle = GIG_TITLE.test(title), employer = MARKETPLACE_EMPLOYER.test(company), gigDesc = GIG_DESC.test(desc), gigJob = GIG_JOB_TYPE.test(jt);
+  // an AI-training project/program as the "company" ("micro1: AI-Training") is gig work too
+  if (/ai[- ]training|data (labell?ing|annotation)|annotation/i.test(company) && !/\b(founder|co-?founder|cto|chief)\b/i.test(title)) return true;
   // an unambiguous labeling/annotation/rating title is a gig wherever it is
   if (/\b(data (labeler|labeller|annotator)|annotator|labeler|labeller|\brater\b|search (quality )?rater|ai trainer|ai tutor|rlhf)\b/i.test(title)) return true;
   if (gigTitle && (employer || gigDesc || gigJob)) return true;

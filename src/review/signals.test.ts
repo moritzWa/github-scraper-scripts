@@ -3,6 +3,15 @@ import { connectionsAtCompany, evidenceFloor, lifeSciSignal, mlTag } from "./sig
 
 const repo = (name: string, over: any = {}) => ({ name, description: null, stars: 0, commitsLast12m: 0, languages: {}, markers: [], deps: [], readme: "", ...over });
 
+describe("life-science stints", () => {
+  it("a visiting-student neuroscience stint is weak, a real bio employer is strong", () => {
+    const stint = { linkedinExperience: { experiences: [{ company: "University of Cambridge", title: "Visiting Student, Researcher" }], educations: [{ school: "University of Cambridge", degree: "Visiting student, undergraduate researcher", field_of_study: "Behavioural and Clinical Neuroscience" }] } };
+    expect(lifeSciSignal(stint).level).toBe(1);
+    const real = { linkedinExperience: { experiences: [{ company: "Recursion Pharmaceuticals", title: "Software Engineer" }], educations: [] } };
+    expect(lifeSciSignal(real).level).toBe(3);
+  });
+});
+
 describe("lifeSciSignal", () => {
   it("counts plain 'health' in employer names", () => {
     expect(lifeSciSignal({ linkedinExperience: { experiences: [{ company: "Teladoc Health", title: "Software Engineer" }], educations: [] } }).level).toBe(3);

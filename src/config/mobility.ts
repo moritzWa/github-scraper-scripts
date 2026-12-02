@@ -34,8 +34,11 @@ export interface MobilityInput {
 // "raised $4M seed", "announced a $20M Series A", "seed round of $3M"
 const FUNDING_RE = /\b(?:raised|closed|announced|secured)\b[^.|]{0,50}\$\s?\d+(?:\.\d+)?\s?(?:k|m|mm|b|million|billion)\b|\b(?:pre-?seed|seed|series [a-d])\b[^.|]{0,40}\$\s?\d+(?:\.\d+)?\s?(?:k|m|mm|b|million|billion)\b|\$\s?\d+(?:\.\d+)?\s?(?:m|mm|million|b|billion)\b[^.|]{0,30}\b(?:pre-?seed|seed|series [a-d]|round)\b/i;
 
+// "backed by Coinbase Ventures, a16z", "funded by Sequoia", "a16z speedrun company"
+const BACKED_RE = /\b(?:backed by|funded by|investors?:|portfolio company of)\b[^.|]{0,90}\b(?:ventures?|capital|a16z|andreessen|sequoia|accel|benchmark|greylock|founders fund|y combinator|speedrun|general catalyst|lightspeed|kleiner|khosla|tiger global|coatue|paradigm|multicoin|variant|pantera|alliancedao|techstars)\b/i;
+
 export function announcedFunding(text: string): boolean {
-  return FUNDING_RE.test(text);
+  return FUNDING_RE.test(text) || BACKED_RE.test(text);
 }
 
 export interface MobilityResult {
@@ -53,6 +56,8 @@ export function mobility(i: MobilityInput): MobilityResult {
   const founder = !!i.isFounder && /\b(founder|co-?founder|cto|ceo|chief|owner)\b/i.test(i.role ?? "");
   const yc = i.ycText ? ycBatchYear(i.ycText) : null;
   if (founder && yc != null && (yc === 0 || yc >= year - 2)) return { level: "low", structural: true, note: `founder at a recently funded YC company${yc ? ` (batch ${yc})` : ""}` };
+  // Founders of VC-funded companies with an announced round are tied to them whatever LinkedIn's headcount says.
+  if (founder && i.ycText && announcedFunding(i.ycText)) return { level: "low", structural: true, note: i.exXai ? "ex-xAI founder with an announced funded round" : "founder of a VC-funded company (announced round / institutional backers)" };
   const stagnation = computeStagnationBonus(i.insights, i.startYear ?? null, founder);
   if (stagnation >= 3) return { level: "high", note: "small or stagnant company" };
   const g1 = i.insights?.headcountGrowth1y ?? null;
@@ -62,7 +67,6 @@ export function mobility(i: MobilityInput): MobilityResult {
   // xAI alumni: headcount growth of a company with fewer than 15 people is noise (6 -> 10 is +67%)
   const growthCounts = !i.exXai || (i.insights?.employeeCount ?? 0) >= 15;
   if (founder && growing && growthCounts) return { level: "low", structural: true, note: g1 != null && g1 > 100 ? `founder of a fast-growing startup (headcount +${g1}% in 1y)` : "founder of a growing startup" };
-  if (founder && i.exXai && i.ycText && announcedFunding(i.ycText)) return { level: "low", structural: true, note: "ex-xAI founder with an announced funded round" };
   const h = i.hireability;
   if (i.exXai) {
     // The LLM hireability tier punishes every founder; for xAI alumni only measured growth, YC or announced funding counts.

@@ -22,6 +22,11 @@ describe("marketplace contractors", () => {
     expect(isMarketplaceContract({ company: "Handshake AI", title: "Software Engineer", job_type: "Contract", description: "Evaluate AI model responses" })).toBe(true);
     expect(isMarketplaceContract({ company: "Acme", title: "Freelance AI Tutor", job_type: "Freelance" })).toBe(true);
   });
+  it("catches AI-training programs and SWE Expert titles", () => {
+    expect(isMarketplaceContract({ company: "micro1: AI-Training", title: "Full Stack Engineer" })).toBe(true);
+    expect(isMarketplaceContract({ company: "Mercor Intelligence", title: "SWE Expert" })).toBe(true);
+    expect(isMarketplaceContract({ company: "Egma AI (Outlier Humans Inc)", title: "Co-Founder, CTO" })).toBe(false);
+  });
   it("does not flag normal engineering at Scale AI or Turing employees", () => {
     expect(isMarketplaceContract({ company: "Scale AI", title: "Software Engineer", description: "Built the labeling platform backend" })).toBe(false);
     expect(isMarketplaceContract({ company: "Turing", title: "Senior Software Engineer", job_type: "Full-time" })).toBe(false);
